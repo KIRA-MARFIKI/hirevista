@@ -1,0 +1,233 @@
+<!-- admins/templates/admins/dashboard_admins.html -->
+{% extends 'base_admins.html' %}
+{% load static %}
+
+{% block title %}Dashboard Admin – Hi!reVista{% endblock %}
+
+{% block content %}
+{% load i18n humanize %}
+
+<!-- Main Container -->
+<div class="container mx-auto px-4 py-6" x-data="{ selectedJob: 'all' }">
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
+        <div>
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800" tabindex="0">Dashboard Admin</h1>
+            <p class="text-gray-500">Ringkasan aktivitas terbaru</p>
+        </div>
+        <div class="mt-4 md:mt-0">
+            <a href="?refresh=1" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+                <i class='bx bx-refresh text-lg mr-2'></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards Section -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Total CV Card -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-indigo-500">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Total CV Diunggah</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ total_cvs }}</p>
+                </div>
+                <div class="p-3 bg-indigo-50 rounded-lg">
+                    <i class='bx bx-file text-2xl text-indigo-500'></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- New CV Card -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-amber-500">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">CV Baru (7 hari)</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ new_cvs }}</p>
+                </div>
+                <div class="p-3 bg-amber-50 rounded-lg">
+                    <i class='bx bx-time-five text-2xl text-amber-500'></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Approved CV Card -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">CV Disetujui</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ responded_approved }}</p>
+                    <p class="text-xs text-gray-500 mt-1">{{ approved_percentage|default:"0" }}% dari total</p>
+                </div>
+                <div class="p-3 bg-green-50 rounded-lg">
+                    <i class='bx bx-check-circle text-2xl text-green-500'></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Rejected CV Card -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-500">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">CV Ditolak</p>
+                    <p class="text-2xl font-bold text-gray-800 mt-1">{{ responded_rejected }}</p>
+                    <p class="text-xs text-gray-500 mt-1">{{ rejected_percentage|default:"0" }}% dari total</p>
+                </div>
+                <div class="p-3 bg-red-50 rounded-lg">
+                    <i class='bx bx-x-circle text-2xl text-red-500'></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Job Categories Section -->
+    <div class="mb-8">
+        <h3 class="text-xl font-semibold text-gray-800 mb-4">Kategori Pekerjaan</h3>
+        {% if job_categories %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {% for job in job_categories %}
+                    <a href="{% url 'admins:list_dashboard_admins' %}?filter={{ job.title|urlencode }}" 
+                       class="flex flex-col items-center justify-center h-24 border border-gray-300 rounded-xl bg-white hover:bg-gray-100 transition-all shadow-sm text-center group">
+                        <i class='bx {{ job.icon }} text-2xl text-gray-600 mb-1 group-hover:text-indigo-600 transition-colors'></i>
+                        <span class="text-base font-semibold text-gray-800 group-hover:text-indigo-800 transition-colors">{{ job.title }}</span>
+                        <span class="text-sm text-gray-500">{{ job.count }} Pelamar</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-8">
+                <div class="text-gray-400 mb-4">
+                    <i class='bx bx-briefcase text-5xl'></i>
+                </div>
+                <p class="text-gray-500">Belum ada pelamar untuk kategori pekerjaan</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Notification Component -->
+    <div id="notification" 
+         class="fixed top-5 right-5 z-50 hidden" 
+         role="alert" 
+         aria-live="assertive">
+        <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center max-w-md">
+            <i class='bx bx-check-circle text-xl mr-2' aria-hidden="true"></i>
+            <span id="notification-message"></span>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript Section -->
+<script>
+    /**
+     * Show notification with different types
+     * @param {string} message - The message to display
+     * @param {string} type - The type of notification (success, error, warning)
+     */
+    function showNotification(message, type = 'success') {
+        const notification = document.getElementById('notification');
+        const notificationMsg = document.getElementById('notification-message');
+        const icon = notification.querySelector('i');
+        
+        if (!notification || !notificationMsg) return;
+        
+        notificationMsg.textContent = message;
+        
+        // Set notification style based on type
+        if (type === 'success') {
+            notification.querySelector('div').className = 'bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center max-w-md';
+            icon.className = 'bx bx-check-circle text-xl mr-2';
+        } else if (type === 'error') {
+            notification.querySelector('div').className = 'bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center max-w-md';
+            icon.className = 'bx bx-error-circle text-xl mr-2';
+        } else if (type === 'warning') {
+            notification.querySelector('div').className = 'bg-amber-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center max-w-md';
+            icon.className = 'bx bx-error text-xl mr-2'; 
+        }
+        
+        // Show notification
+        notification.classList.remove('hidden');
+        
+        // Auto hide after 3 seconds
+        setTimeout(() => {
+            notification.classList.add('hidden');
+        }, 3000);
+    }
+
+    // Alpine.js initialization
+    if (window.Alpine) {
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('dashboard', () => ({
+                selectedJob: 'all',
+                init() {
+                    console.log('Dashboard Alpine data initialized');
+                }
+            }));
+        });
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM loaded, Alpine.js not detected.');
+        });
+    }
+</script>
+
+<!-- Custom Styles -->
+<style>
+    /* Custom Scrollbar Styles */
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #c7d2fe;
+        border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #a5b4fc;
+    }
+
+    /* Focus Styles for Accessibility */
+    *:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.5);
+        border-radius: 0.25rem;
+    }
+
+    /* Skip to Content Link */
+    .skip-to-content {
+        position: absolute;
+        left: -9999px;
+        z-index: 999;
+        padding: 1em;
+        background-color: white;
+        color: #4F46E5;
+        opacity: 0;
+    }
+
+    .skip-to-content:focus {
+        left: 50%;
+        transform: translateX(-50%);
+        opacity: 1;
+    }
+
+    /* Print Styles */
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        
+        body {
+            font-size: 12pt;
+            line-height: 1.5;
+            color: #000;
+            background: none;
+        }
+    }
+</style>
+
+{% endblock %}

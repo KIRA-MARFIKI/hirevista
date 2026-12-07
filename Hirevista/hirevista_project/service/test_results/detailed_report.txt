@@ -1,0 +1,66 @@
+================================================================================
+SPACY NER MODEL EVALUATION REPORT
+================================================================================
+
+Total models evaluated: 9
+Failed evaluations: 0
+
+==================================================
+MODEL EVALUATION RESULTS
+==================================================
+
+Model: models\output_model\model-best
+Status: SUCCESS
+Execution time: 21.21s
+Examples processed: 601
+
+Overall Metrics:
+  F1 Score: 0.0000
+  Precision: 0.0000
+  Recall: 0.0000
+
+Entity Metrics:
+
+--------------------------------------------------
+
+
+==================================================
+EDGE CASE TESTING RESULTS
+==================================================
+
+Test Case: edge_case_empty_text
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_whitespace_only
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_special_chars
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_very_long_text
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_unicode_text
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_mixed_languages
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_numbers_only
+Status: SUCCESS
+Error: Found 0 entities
+
+Test Case: edge_case_repeated_entities
+Status: SUCCESS
+Error: Found 0 entities
+
+
+================================================================================
+EVALUATION COMPLETED
+================================================================================

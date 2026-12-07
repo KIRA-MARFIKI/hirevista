@@ -1,0 +1,49 @@
+ABDILLAH HENDRA RAHMATULLAH 
+West Sumatera, Indonesia, 25163 
+Phone: 081365740537 | Email: abdillahhndr@gmail.com 
+https://www.linkedin.com/in/abdillah-hendra/  
+https://bit.ly/portfolioAbdillahHendra   
+ABOUT ME 
+I am a student in the Software Engineering Technology program at Padang State Polytechnic, with a strong interest 
+in mobile programming, web programming, and relational databases. Through my academic studies and practical 
+projects, I have developed proficiency in creating applications and designing software systems. I am a dedicated and 
+curious individual, always eager to learn and grow in the field of technology, with a goal of making a positive impact 
+through innovative solutions.  
+EDUCATION 
+Padang State Polytechnic 
+Applied Bachelor (D4) Software Engineering, GPA 3.62 / 4.00 
+WORK EXPERIENCE 
+Padang, Indonesia 
+Aug 2021 – Present 
+IAMAPA (Freelance) 
+Web Developer 
+Padang, Indonesia 
+Dec 2022 – Feb 2023 
+This project allowed me to showcase my proficiency in web development by conceptualizing, designing, and 
+implementing the website for IAMAPA. I handled all aspects of the project, from designing the user interface and user 
+experience to coding the backend functionalities and ensuring the website's responsiveness across devices. 
+Skills: Laravel 
+SKILLS 
+Hard Skill : PHP, Flutter, Kotlin, Java, HTML, CSS, Tailwind CSS, Framework Laravel, Framework React, 
+Basic Next.js, JavaScript, Figma, C++, Python 
+Soft Skill : Leadership, Team work, Problem solving, Time Management. 
+ACHIEVEMENT 
+• Silver Medal SAFE-Network & Maejo University Competition 28-29 May 2023.  
+• Achieved third place in the Hackathon Cybertech 2022. 
+ORGANIZATION 
+Cybertech PNP 
+Division Programming Coordinator 
+January 2023 - February 2024 
+As the Division Programming Coordinator at Cybertech PNP, I oversee and coordinate programming-related projects 
+and activities within the organization. Responsible for leading a team of programmers, I facilitate collaboration and 
+ensure the successful execution of software development initiatives. My role involves strategizing and implementing 
+programming solutions, as well as fostering a creative and productive environment for the team to thrive in. Through 
+effective communication and leadership, I strive to drive innovation and excellence in programming practices within 
+Cybertech PNP. 
+Cybertech PNP 
+Hackathon Event Coordinator 
+4-5 November 2023 
+This position entailed organizing and overseeing the successful execution of the hackathon event, including coordinating 
+logistics, managing participant registrations, and ensuring the seamless operation of the competition. Through strategic 
+planning and effective execution, I facilitated a dynamic and engaging hackathon experience for participants, fostering 
+innovation and collaboration within the programming community.

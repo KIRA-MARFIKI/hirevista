@@ -1,0 +1,44 @@
+{
+  "summary": {
+    "total_models_evaluated": 0,
+    "failed_evaluations": 1,
+    "edge_cases_tested": 0,
+    "average_f1_score": 0,
+    "average_precision": 0,
+    "average_recall": 0,
+    "total_examples_processed": 0,
+    "entity_type_averages": {},
+    "execution_time": 6.878867149353027,
+    "timestamp": "2025-08-11 11:09:42"
+  },
+  "detailed_results": [
+    {
+      "model_path": "models\\simple_output",
+      "overall_metrics": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 6.878867149353027,
+      "total_examples": 0,
+      "status": "error",
+      "error_message": "unsupported format string passed to NoneType.__format__",
+      "timestamp": "2025-08-11 11:09:42"
+    }
+  ],
+  "configuration": {
+    "parallel": false,
+    "max_workers": 2,
+    "timeout_seconds": 300,
+    "edge_cases": true,
+    "benchmark_mode": false,
+    "entity_threshold": 0.5,
+    "default_model_path": "trained_ner_model/model-last",
+    "default_eval_data": "eval.spacy"
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "summary": {
+    "total_models_evaluated": 1,
+    "failed_evaluations": 0,
+    "edge_cases_tested": 8,
+    "average_f1_score": 0.0,
+    "average_precision": 0.0,
+    "average_recall": 0.0,
+    "total_examples_processed": 601,
+    "entity_type_averages": {},
+    "execution_time": 30.860296726226807,
+    "timestamp": "2025-08-11 11:27:17"
+  },
+  "detailed_results": [
+    {
+      "model_path": "models\\simple_output",
+      "overall_metrics": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1_score": 0.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 30.772032737731934,
+      "total_examples": 601,
+      "status": "success",
+      "error_message": null,
+      "timestamp": "2025-08-11 11:27:13"
+    },
+    {
+      "model_path": "edge_case_empty_text",
+      "overall_metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.00013017654418945312,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 0 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_whitespace_only",
+      "overall_metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.001786947250366211,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 0 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_special_chars",
+      "overall_metrics": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1_score": 0.5,
+        "support": 1,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.0014486312866210938,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 1 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_very_long_text",
+      "overall_metrics": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1_score": 0.5,
+        "support": 1,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.07452225685119629,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 1 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_unicode_text",
+      "overall_metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "support": 0,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.004401683807373047,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 0 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_mixed_languages",
+      "overall_metrics": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1_score": 0.5,
+        "support": 1,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.0022954940795898438,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 1 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_numbers_only",
+      "overall_metrics": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1_score": 0.5,
+        "support": 1,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.001966714859008789,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 1 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    },
+    {
+      "model_path": "edge_case_repeated_entities",
+      "overall_metrics": {
+        "precision": 0.5,
+        "recall": 0.5,
+        "f1_score": 0.5,
+        "support": 1,
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0
+      },
+      "entity_metrics": {},
+      "execution_time": 0.0017120838165283203,
+      "total_examples": 1,
+      "status": "success",
+      "error_message": "Found 1 entities",
+      "timestamp": "2025-08-11 11:27:17"
+    }
+  ],
+  "configuration": {
+    "parallel": false,
+    "max_workers": 2,
+    "timeout_seconds": 300,
+    "edge_cases": true,
+    "benchmark_mode": false,
+    "entity_threshold": 0.5,
+    "default_model_path": "trained_ner_model/model-last",
+    "default_eval_data": "eval.spacy"
+  }
+}

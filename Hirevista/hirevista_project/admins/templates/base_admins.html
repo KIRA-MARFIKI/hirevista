@@ -1,0 +1,468 @@
+<!--admins/templates/base_admins.html-->
+<!DOCTYPE html>
+{% load static %}
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin - Hi!reVista{% endblock %}</title>
+    
+    <link rel="shortcut icon" href="{% static 'img/favicon.ico' %}" type="image/x-icon">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        .sidebar-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        .content-transition {
+            transition: all 0.3s ease-in-out;
+        }
+        .flash-message-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 50;
+            width: 100%;
+            max-width: 20rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .star-rating {
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: flex-end; 
+        }
+        .star-rating input[type="radio"] {
+            display: none;
+        }
+        .star-rating label {
+            cursor: pointer;
+            padding: 0 5px;
+            color: #ccc;
+            transition: color 0.2s ease-in-out;
+            font-size: 2rem;
+        }
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: #fbbf24;
+        }
+        .star-rating input[type="radio"]:checked ~ label {
+            color: #fbbf24;
+        }
+        .submit-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-50 h-full" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileSidebarOpen: false, showFeedbackModal: false }">
+    
+    <div class="flex h-full">
+        <div x-show="mobileSidebarOpen" 
+             @click="mobileSidebarOpen = false"
+             class="fixed inset-0 z-20 bg-black bg-opacity-50 lg:hidden"
+             x-transition:enter="transition-opacity ease-linear duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-linear duration-300"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0">
+        </div>
+
+        <aside class="fixed inset-y-0 left-0 z-30 w-64 bg-[#2A1A4A] text-white transform lg:translate-x-0 sidebar-transition print:hidden"
+               :class="{'--translate-x-full': !sidebarOpen}"
+               @resize.window="sidebarOpen = window.innerWidth >= 1024">
+            <div class="flex flex-col h-full">
+                <div class="flex items-center justify-between h-16 px-6 border-b border-white/10">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-2xl text-white font-bold px-4 py-2 rounded-full uppercase">
+                            Hi!revista
+                        </span>
+                        <span class="text-[0.6rem] bg-orange-300 text-orange-900 font-bold px-2 py-1 rounded-full uppercase">
+                            Beta
+                        </span>
+                    </div>
+                    <button @click="mobileSidebarOpen = false" class="p-1 rounded-md lg:hidden text-gray-300 hover:text-white">
+                        <i class='bx bx-x text-2xl'></i>
+                    </button>
+                </div>
+
+                <nav class="flex-1 px-3 py-4 overflow-y-auto print:hidden">
+                    <div class="space-y-1">
+                        <a href="{% url 'admins:dashboard' %}" 
+                           class="flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors {% if request.resolver_match.url_name == 'dashboard' %}bg-[#3A2A5A] text-white{% else %}text-gray-300 hover:bg-[#3A2A5A] hover:text-white{% endif %}">
+                            <i class='bx bxs-home text-xl mr-3'></i>
+                            Dashboard
+                        </a>
+                        <a href="{% url 'admins:jobs_list' %}" 
+                           class="flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors {% if 'job' in request.resolver_match.url_name %}bg-[#3A2A5A] text-white{% else %}text-gray-300 hover:bg-[#3A2A5A] hover:text-white{% endif %}">
+                            <i class='bx bxs-briefcase text-xl mr-3'></i>
+                            Lowongan Kerja
+                        </a>
+                    </div>
+                </nav>
+
+                <div class="p-4 border-t border-white/10">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold">
+                                {% if request.user.full_name %}
+                                    {{ request.user.full_name|slice:':1'|upper }}
+                                {% elif request.user.email %}
+                                    {{ request.user.email|slice:':1'|upper }}
+                                {% else %}
+                                    <i class='bx bxs-user text-xl'></i>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="ml-3 overflow-hidden">
+                            {% if request.user.company %}
+                             <p class="text-sm font-medium text-white truncate">{{ request.user.company.company_name }}</p>
+                             {% endif %}
+                             <p class="text-xs text-gray-400 truncate">{{ request.user.full_name|default:request.user.email }}</p>
+                        </div>
+                        <div class="ml-auto">
+                            <form method="post" action="{% url 'accounts:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="p-1 text-gray-300 hover:text-white" title="Keluar">
+                                    <i class='bx bx-log-out text-xl'></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="flex flex-col flex-1 h-full overflow-hidden content-transition" 
+             :class="{'lg:ml-64': sidebarOpen}">
+            <header class="bg-white shadow-sm z-10">
+                <div class="flex items-center justify-between h-16 px-6">
+                    <div class="flex items-center">
+                        <button @click="mobileSidebarOpen = true" class="p-2 text-gray-500 rounded-md lg:hidden hover:bg-gray-100">
+                            <i class='bx bx-menu text-2xl'></i>
+                        </button>
+                        <h1 class="ml-4 text-lg font-semibold text-gray-800">
+                            {% block header_title %}{% endblock %}
+                        </h1>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <div class="relative" x-data="{ open: false }" @click.away="open = false">
+                            <button @click="open = !open" class="p-2 text-gray-500 rounded-full hover:bg-gray-100 relative">
+                                <i class='bx bx-bell text-xl'></i>
+                                {% if has_unread %}
+                                <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                                {% endif %}
+                            </button>
+                            <div x-show="open" 
+                                 class="absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg py-1 z-50"
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="transform opacity-0 scale-95"
+                                 x-transition:enter-end="transform opacity-100 scale-100"
+                                 x-transition:leave="transition ease-in duration-75"
+                                 x-transition:leave-start="transform opacity-100 scale-100"
+                                 x-transition:leave-end="transform opacity-0 scale-95"
+                                 style="display: none;">
+                                <div class="px-4 py-3 border-b flex justify-between items-center">
+                                    <p class="text-sm font-medium text-gray-700">Notifikasi</p>
+                                    {% if unread_notifications %}
+                                    <a href="{% url 'admins:notification_mark_all_read' %}" class="text-xs text-indigo-600 hover:text-indigo-800" onclick="event.preventDefault(); document.getElementById('mark-all-read-form').submit();">Tandai semua sudah dibaca</a>
+                                     <form id="mark-all-read-form" method="post" action="{% url 'admins:notification_mark_all_read' %}" style="display: none;">
+                                         {% csrf_token %}
+                                     </form>
+                                    {% endif %}
+                                </div>
+                                {% if unread_notifications %}
+                                    {% for notification in unread_notifications %}
+                                    <a href="#" class="block px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 border-b" data-notification-id="{{ notification.id }}">
+                                        <p class="font-medium">{{ notification.title }}</p>
+                                        <p class="text-xs text-gray-500">{{ notification.message }}</p>
+                                        <p class="text-xs text-gray-400 mt-1">{{ notification.created_at|timesince }} yang lalu</p>
+                                    </a>
+                                    {% endfor %}
+                                    <div class="px-4 py-2 text-center">
+                                        <a href="{% url 'admins:notification_list' %}" class="text-xs text-indigo-600 hover:text-indigo-800">Lihat Semua Notifikasi</a>
+                                    </div>
+                                {% else %}
+                                    <div class="px-4 py-4 text-center">
+                                        <p class="text-sm text-gray-500">Tidak ada notifikasi baru</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="relative" x-data="{ open: false }">
+                            <button @click="open = !open" class="flex items-center space-x-2 focus:outline-none">
+                                <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white font-semibold">
+                                    {% if request.user.full_name %}
+                                        {{ request.user.full_name|slice:':1'|upper }}
+                                    {% elif request.user.email %}
+                                        {{ request.user.email|slice:':1'|upper }}
+                                    {% else %}
+                                        <i class='bx bxs-user text-xl'></i>
+                                    {% endif %}
+                                </div>
+                                <div class="text-left hidden md:block">
+                                    {% if request.user.company %}
+                                     <p class="text-sm font-medium text-gray-700">{{ request.user.company.company_name }}</p>
+                                     {% endif %}
+                                     <p class="text-xs text-gray-500 truncate">{{ request.user.full_name|default:request.user.email }}</p>
+                                </div>
+                                <i class='bx bxs-chevron-down text-gray-500 text-xs'></i>
+                            </button>
+                            <div x-show="open" 
+                                 @click.away="open = false"
+                                 class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50"
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="transform opacity-0 scale-95"
+                                 x-transition:enter-end="transform opacity-100 scale-100"
+                                 x-transition:leave="transition ease-in duration-75"
+                                 x-transition:leave-start="transform opacity-100 scale-100"
+                                 x-transition:leave-end="transform opacity-0 scale-95"
+                                 style="display: none;">
+                                <a href="{% url 'admins:edit_profile' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class='bx bxs-user mr-2'></i>Profil
+                                </a>
+                                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" @click.prevent="open = false; showFeedbackModal = true;">
+                                    <i class='bx bxs-message mr-2'></i>Feedback
+                                </a>
+                                <div class="border-t my-1"></div>
+                                <form method="post" action="{% url 'accounts:logout' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                        <i class='bx bx-log-out mr-2'></i>Keluar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="flash-message-container">
+                {% if messages %}
+                    {% for message in messages %}
+                    <div x-data="{ show: true }" x-show="show" 
+                         x-init="setTimeout(() => show = false, 5000)"
+                         class="relative p-4 rounded-lg shadow-lg text-white
+                         {% if message.tags == 'success' %}bg-green-600
+                         {% elif message.tags == 'error' %}bg-red-600
+                         {% elif message.tags == 'warning' %}bg-yellow-600
+                         {% else %}bg-blue-600{% endif %}"
+                         x-transition:enter="transition ease-out duration-300"
+                         x-transition:enter-start="opacity-0 transform translate-x-full"
+                         x-transition:enter-end="opacity-100 transform translate-x-0"
+                         x-transition:leave="transition ease-in duration-200"
+                         x-transition:leave-start="opacity-100 transform translate-x-0"
+                         x-transition:leave-end="opacity-0">
+                        <div class="flex items-start">
+                            <div class="flex-1">
+                                <p class="font-medium">{{ message }}</p>
+                            </div>
+                            <button @click="show = false" class="ml-4 text-white hover:text-gray-200">
+                                <i class="bx bx-x"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div x-show="showFeedbackModal" x-cloak
+                 class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4"
+                 @click.away="showFeedbackModal = false"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95">
+                <div class="bg-gray-800 p-6 rounded-lg max-w-md w-full text-white shadow-lg border border-gray-700" @click.stop>
+                    <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                        <h3 class="text-2xl font-bold text-indigo-400">Kirim Umpan Balik</h3>
+                        <button @click="showFeedbackModal = false" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+                    </div>
+                    <form id="adminFeedbackForm" method="post" action="{% url 'admins:submit_feedback' %}" class="mb-4">
+                        {% csrf_token %}
+                        <div class="mb-4">
+                            <textarea id="id_admin_feedback_text"
+                                      name="feedback"
+                                      class="w-full bg-gray-700 border border-gray-600 rounded-lg p-4 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                      rows="4"
+                                      placeholder="Komentar Anda..."
+                                      aria-label="Komentar Anda"></textarea>
+                        </div>
+                        
+                        <div class="flex items-center mb-4">
+                            <span class="mr-2 text-lg">Rating:</span>
+                            <div class="star-rating">
+                                <input type="radio" id="admin_star5" name="rating" value="5" class="hidden">
+                                <label for="admin_star5" title="5 stars"><i class='bx bxs-star'></i></label>
+                                <input type="radio" id="admin_star4" name="rating" value="4" class="hidden">
+                                <label for="admin_star4" title="4 stars"><i class='bx bxs-star'></i></label>
+                                <input type="radio" id="admin_star3" name="rating" value="3" class="hidden">
+                                <label for="admin_star3" title="3 stars"><i class='bx bxs-star'></i></label>
+                                <input type="radio" id="admin_star2" name="rating" value="2" class="hidden">
+                                <label for="admin_star2" title="2 stars"><i class='bx bxs-star'></i></label>
+                                <input type="radio" id="admin_star1" name="rating" value="1" class="hidden">
+                                <label for="admin_star1" title="1 star"><i class='bx bxs-star'></i></label>
+                            </div>
+                        </div>
+                        <button type="submit" id="submitAdminFeedbackBtn" class="bg-indigo-600 px-4 py-2 rounded hover:bg-indigo-700 submit-button" disabled>Kirim Umpan Balik</button>
+                    </form>
+                </div>
+            </div>
+
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-6">
+                {% block content %}{% endblock %}
+            </main>
+            
+            <footer class="bg-white border-t border-gray-200 py-4 px-6 print:hidden">
+                <div class="flex flex-col md:flex-row justify-between items-center">
+                    <p class="text-sm text-gray-600">
+                        &copy; {% now "Y" %} Hi!reVista. All rights reserved.
+                    </p>
+                    <div class="flex space-x-4 mt-2 md:mt-0">
+                        <a href="#" class="text-sm text-gray-600 hover:text-indigo-600">Kebijakan Privasi</a>
+                        <a href="#" class="text-sm text-gray-600 hover:text-indigo-600">Syarat & Ketentuan</a>
+                        <a href="#" class="text-sm text-gray-600 hover:text-indigo-600">Bantuan</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+    
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const adminFeedbackForm = document.getElementById('adminFeedbackForm');
+        
+        if (adminFeedbackForm) {
+            const adminFeedbackTextarea = document.getElementById('id_admin_feedback_text');
+            const adminRatingInputs = document.querySelectorAll('#adminFeedbackForm .star-rating input[name="rating"]');
+            const submitAdminFeedbackBtn = document.getElementById('submitAdminFeedbackBtn');
+            const adminStarLabels = document.querySelectorAll('#adminFeedbackForm .star-rating label');
+            let adminCurrentRating = 0;
+    
+            function toggleAdminSubmitButton() {
+                const isTextareaFilled = adminFeedbackTextarea.value.trim().length > 0;
+                const isRatingSelected = adminCurrentRating > 0;
+                submitAdminFeedbackBtn.disabled = !(isTextareaFilled && isRatingSelected);
+            }
+    
+            function updateAdminStarDisplay(selectedRating) {
+                adminStarLabels.forEach(label => {
+                    const starValue = parseInt(label.getAttribute('for').replace('admin_star', ''));
+                    const icon = label.querySelector('i');
+                    if (starValue <= selectedRating) {
+                        icon.classList.remove('text-gray-400');
+                        icon.classList.add('text-yellow-400');
+                    } else {
+                        icon.classList.remove('text-yellow-400');
+                        icon.classList.add('text-gray-400');
+                    }
+                });
+            }
+    
+            adminRatingInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    adminCurrentRating = parseInt(this.value);
+                    updateAdminStarDisplay(adminCurrentRating);
+                    toggleAdminSubmitButton();
+                });
+            });
+    
+            if(adminFeedbackTextarea) {
+                adminFeedbackTextarea.addEventListener('input', toggleAdminSubmitButton);
+            }
+            
+            toggleAdminSubmitButton();
+    
+            adminStarLabels.forEach(label => {
+                const starValue = parseInt(label.getAttribute('for').replace('admin_star', ''));
+                
+                label.addEventListener('mouseover', () => {
+                    adminStarLabels.forEach(lbl => {
+                        const val = parseInt(lbl.getAttribute('for').replace('admin_star', ''));
+                        const icon = lbl.querySelector('i');
+                        if (val <= starValue) {
+                            icon.classList.remove('text-gray-400');
+                            icon.classList.add('text-yellow-400');
+                        } else {
+                            icon.classList.remove('text-yellow-400');
+                            icon.classList.add('text-gray-400');
+                        }
+                    });
+                });
+    
+                label.addEventListener('mouseout', () => {
+                    updateAdminStarDisplay(adminCurrentRating);
+                });
+            });
+    
+            adminFeedbackForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+                formData.set('rating', adminCurrentRating);
+                
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', this.action, true);
+                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                xhr.setRequestHeader('X-CSRFToken', csrftoken);
+    
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            adminFeedbackForm.reset();
+                            adminCurrentRating = 0;
+                            updateAdminStarDisplay(adminCurrentRating);
+                            toggleAdminSubmitButton();
+                            document.querySelector('[x-data]').__x.$data.showFeedbackModal = false;
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Berhasil!',
+                                text: 'Terima kasih atas umpan balik Anda!',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Oops...',
+                                text: 'Gagal mengirim umpan balik: ' + (JSON.stringify(response.errors) || 'Terjadi kesalahan.')
+                            });
+                        }
+                    } else {
+                         Swal.fire({
+                            icon: 'error',
+                            title: 'Error Server',
+                            text: 'Terjadi kesalahan server saat mengirim umpan balik.'
+                        });
+                    }
+                };
+                xhr.onerror = function() {
+                      Swal.fire({
+                        icon: 'error',
+                        title: 'Koneksi Gagal',
+                        text: 'Periksa koneksi internet Anda.'
+                    });
+                };
+                xhr.send(formData);
+            });
+        }
+    });
+</script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

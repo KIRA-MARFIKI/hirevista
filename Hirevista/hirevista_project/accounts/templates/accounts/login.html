@@ -1,0 +1,110 @@
+<!--hirevista_project/accounts/templates/accounts/login.html-->
+{% extends 'base_accounts.html' %}
+{% load i18n widget_tweaks %}
+
+{% block content %}
+<div class="min-h-screen bg-transparent flex items-center justify-center py-12 px-4 gap-12">
+    <div class="hidden md:flex md:w-1/2 bg-cover bg-center relative" style="background-image: url('/static/img/bg1.jpg');">
+        <div class="absolute inset-0 bg-black opacity-60"></div>
+        <div class="relative z-10 flex flex-col items-start justify-center px-12 h-full text-white">
+            <h2 class="text-4xl font-bold mb-4">Welcome Back Hi!re Vista</h2>
+            <p class="text-lg mb-6">Sign in to continue your academic journey.</p>
+            <div class="flex gap-4 text-xl items-center">
+                <a href="#" class="hover:text-gray-400"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="hover:text-gray-400"><i class="fab fa-facebook"></i></a>
+                <a href="#" class="hover:text-gray-400"><i class="fab fa-instagram"></i></a>
+                
+                <a href="#" id="show-admin-popup-btn" class="hover:text-indigo-400 text-gray-400" title="Informasi Pendaftaran Admin">
+                    <i class="fas fa-user-shield"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="w-full md:max-w-xl p-8 space-y-8 bg-gray-900 rounded-xl text-white">
+        <div class="text-center">
+            <h2 class="text-3xl font-extrabold">{% trans "Masuk ke Akun Anda" %}</h2>
+            <p class="mt-3 text-sm text-gray-400">
+                {% trans "Belum punya akun?" %}
+                <a href="{% url 'accounts:signup' %}" class="text-indigo-400 font-medium hover:text-indigo-300">
+                    {% trans "Daftar disini" %}
+                </a>
+            </p>
+        </div>
+
+        <form class="space-y-6" method="post" novalidate>
+            {% csrf_token %}
+            <div>
+                <label for="id_username" class="block text-sm font-medium text-gray-300 mb-1">{% trans "Email" %}</label>
+                <input type="email" name="username" id="id_username" 
+                       class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                       placeholder="{% trans 'Alamat Email' %}" required>
+            </div>
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label for="id_password" class="block text-sm font-medium text-gray-300">{% trans "Password" %}</label>
+                </div>
+                <input type="password" name="password" id="id_password" 
+                       class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                       placeholder="{% trans 'Password' %}" required>
+            </div>
+            <div class="flex items-center justify-between">
+                <a href="#" class="text-sm text-indigo-400 hover:text-indigo-300">{% trans "Lupa password?" %}</a>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-md flex items-center justify-center transition duration-300">
+                <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l2.293 2.293a1 1 0 001.414-1.414L11.414 10l2.293-2.293a1 1 0 00-1.414-1.414z" clip-rule="evenodd"/>
+                </svg>
+                {% trans "Masuk" %}
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Cari tombol info admin berdasarkan ID
+        const adminPopupButton = document.getElementById('show-admin-popup-btn');
+
+        // 2. Tambahkan event listener 'click' pada tombol tersebut
+        if (adminPopupButton) {
+            adminPopupButton.addEventListener('click', function(event) {
+                // Mencegah link default (href="#") berjalan
+                event.preventDefault();
+
+                // 3. Tampilkan popup SweetAlert saat tombol diklik
+                Swal.fire({
+                    title: '<span class="text-white text-3xl font-bold">Informasi Pendaftaran Admin</span>',
+                    html: `
+                        <div class="text-gray-300 text-base text-left space-y-4 leading-relaxed">
+                            <p>
+                                Ini adalah platform <strong>H!re Vista BETA</strong>, sebuah platform analisis CV dan lowongan kerja yang didukung oleh teknologi Generatif AI.
+                            </p>
+                            <p>
+                                Jika Anda adalah perwakilan perusahaan dan ingin mendaftar sebagai <strong>Admin</strong>, silakan klik tombol di bawah untuk melanjutkan ke formulir pendaftaran khusus.
+                            </p>
+                        </div>
+                    `,
+                    icon: 'info',
+                    iconColor: '#818cf8',
+                    confirmButtonText: 'Lanjutkan ke Form Admin', // Teks tombol diubah
+                    confirmButtonColor: '#4f46e5',
+                    background: '#111827',
+                    showCancelButton: true, // Tambahkan tombol batal
+                    cancelButtonText: 'Batal',
+                    customClass: {
+                        popup: 'border-2 border-gray-700 rounded-xl shadow-lg',
+                        title: 'mb-4',
+                        htmlContainer: 'text-left'
+                    }
+                }).then((result) => {
+                    // 4. Jika tombol "Lanjutkan" diklik, arahkan ke halaman form admin
+                    if (result.isConfirmed) {
+                        window.location.href = "{% url 'accounts:admins_form' %}";
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

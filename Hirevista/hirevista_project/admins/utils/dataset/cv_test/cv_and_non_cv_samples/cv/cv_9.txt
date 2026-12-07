@@ -1,0 +1,72 @@
+GYBRAN NAUVAL YUHANDIKA 
+West Sumatera, Indonesia, 25173 
+Phone: 081371861309 | Email: nauvalgybran@gmail.com 
+https://www.linkedin.com/in/gybrannauval1309/  
+Portofolio : https://bit.ly/portofolio_gybran  
+ABOUT ME 
+Hello, my name is Gybran Nauval Yuhandika. I am a Software Engineering student at Politeknik Negeri Padang. 
+I have a commitment to continuous learning, perseverance, and a strong sense of responsibility. I excel both as 
+an independent worker and a collaborative team member. Beyond my technical abilities, I have a keen interest in 
+technology. My interests in Software Engineering include Mobile Applications, Website Development, and more. 
+I am ready to contribute effectively to dynamic and innovative projects, and continue developing my skills. 
+EDUCATION 
+Padang State Polytechnic 
+Applied Bachelor (D4) Software Engineering, GPA 3.79 / 4.00 
+ADDITIONAL INFORMATION 
+Padang, Indonesia 
+Aug 2021 – Present 
+Hard Skills: PHP, Flutter, HTML, CSS, Tailwind CSS, Framework Laravel, Framework React, Basic Next.js, 
+JavaScript,Framwork, and Figma. 
+Soft Skill: Leadership, Team work, Problem solving, Time Management,Working under Pressure. 
+WORK EXPERIENCE 
+PT. Kabau Sirah Semen Padang 
+Full Stack Developer, Remote Intern 
+Padang, Indonesia 
+Sept 2023 – Jan 2024 
+• Demonstrated expertise in collaborative software development through active participation on GitHub. 
+• Development of a robust and user-friendly meeting room and room booking system for Wisma Semen 
+Padang using the Laravel framework. This project involved the following key responsibilities and 
+accomplishments. 
+•  Apply hands-on experience in developing web applications using Laravel 
+• Contributed to the entire app development cycle, from conceptualization and design to implementation 
+and testing, resulting in user-friendly and visually appealing apps. 
+Skills: Web Development, Laravel, Database Relational, MySQL, Tailwind CSS, GitHub,Trello, Teamwork, 
+Communication. 
+Front End Developer, Remote Intern 
+Jan 2024 – June 2024 
+• Created an online ticket booking website using React.js. that focused on creating a seamless and efficient 
+user experience 
+• Demonstrated expertise in collaborative software development through active participation on GitHub. 
+• Developed RESTful APIs to facilitate communication between the frontend and backend, ensuring 
+seamless data flow and real-time updates. 
+• Collaborated with the client to gather requirements and define the project scope. Developed user stories 
+to guide the design and development process. 
+Skills: Web Development, Next Js, API Integration, Redux, React Query, Auth Firebase, Tailwind CSS, 
+GitHub, Trello, Teamwork, Communication. 
+ACHIEVEMENT 
+Secured Funding For Vocation Student Creativity Program 2024 
+May 2024 
+Category Product Innovation Competition “Agricultural E-Commerce Application to Improve and 
+Distribute Products from Farmers to Customers First-Hand“ 
+Finalist KMIPN V 2023 Politeknik Elektronika Negeri Surabaya 
+August 2023 
+Category Cipta Inovasi “Aplikasi E-Commerce Agrikultur untuk Mendistribusikan Produk dari Petani ke 
+Pelanggan secara Langsung”. 
+Silver Medal SAFE-Network & Maejo University Competition 
+28-29 May 2023 
+Category Product Innovation Competition “Agricultural E-Commerce Application to Improve and 
+Distribute Products from Farmers to Customers First-Hand“ 
+Rising Star App di Mobile App Competition 6.0 di Serawak, Malaysia 
+Create ideas and designs about E-Commerce Application Innovation "Trolley Petani". 
+ORGANIZATION  
+April 2023 
+Cybertech Politeknik Negeri Padang 
+General Chariman  
+Jan 2023 – Feb 2024 
+Led the organization and was responsible for the implementation of the work program for one period. led 
+weekly meetings related to the development of each division. managed to get 2 awards at the campus level. 
+Cybertech Politeknik Negeri Padang 
+Staff of Information and Communication Media  
+Jan 2023 – Feb 2024 
+Responsible for assisting Communication and Information Media by creating posts on Instagram and providing 
+information to other members. 

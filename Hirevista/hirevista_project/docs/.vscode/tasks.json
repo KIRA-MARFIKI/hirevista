@@ -1,0 +1,17 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Build ERD (Graphviz)",
+        "type": "shell",
+        "command": "dot",
+        "args": [
+          "-Tsvg",
+          "docs/erd/erd_chen.dot",
+          "-o",
+          "docs/erd/erd_chen.svg"
+        ],
+        "problemMatcher": []
+      }
+    ]
+  }

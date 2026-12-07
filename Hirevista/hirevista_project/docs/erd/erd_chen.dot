@@ -1,0 +1,183 @@
+digraph ERD_CHEN {
+  graph [rankdir=LR, splines=ortho, nodesep=0.4, ranksep=0.6];
+  node  [fontname="Segoe UI", fontsize=10];
+  edge  [fontname="Segoe UI", fontsize=9];
+
+  // Styles
+  subgraph cluster_legend { label=""; style=invis; }
+
+  // ========== ENTITIES ==========
+  // Company
+  Company [shape=box, label="Company"];
+  C_id [shape=ellipse, label="id"];
+  C_name [shape=ellipse, label="name"];
+  C_website [shape=ellipse, label="website"];
+  C_email [shape=ellipse, label="email"];
+  C_phone [shape=ellipse, label="phone"];
+  C_whatsapp [shape=ellipse, label="whatsapp"];
+  C_address [shape=ellipse, label="address"];
+  C_id -> Company [dir=none]; C_name -> Company [dir=none]; C_website -> Company [dir=none];
+  C_email -> Company [dir=none]; C_phone -> Company [dir=none]; C_whatsapp -> Company [dir=none];
+  C_address -> Company [dir=none];
+
+  // CustomUser
+  User [shape=box, label="CustomUser"];
+  U_id [shape=ellipse, label="id"];
+  U_email [shape=ellipse, label="email"];
+  U_pwd [shape=ellipse, label="password_hash"];
+  U_name [shape=ellipse, label="full_name"];
+  U_gender [shape=ellipse, label="gender"];
+  U_dob [shape=ellipse, label="date_of_birth"];
+  U_age [shape=ellipse, style=dashed, label="age (derived)"];
+  U_role [shape=ellipse, label="role"];
+  U_id -> User [dir=none]; U_email -> User [dir=none]; U_pwd -> User [dir=none];
+  U_name -> User [dir=none]; U_gender -> User [dir=none]; U_dob -> User [dir=none];
+  U_age -> User [dir=none]; U_role -> User [dir=none];
+
+  // JobPosting
+  Job [shape=box, label="JobPosting"];
+  J_id [shape=ellipse, label="id"]; J_title [shape=ellipse, label="title"];
+  J_desc [shape=ellipse, label="description"]; J_reqs [shape=ellipse, label="requirements"];
+  J_loc [shape=ellipse, label="location"]; J_smin [shape=ellipse, label="salary_min"];
+  J_smax [shape=ellipse, label="salary_max"]; J_type [shape=ellipse, label="job_type"];
+  J_level [shape=ellipse, label="experience_level"]; J_greq [shape=ellipse, label="gender_requirement"];
+  J_areq [shape=ellipse, label="age_requirement"]; J_active [shape=ellipse, label="is_active"];
+  J_created [shape=ellipse, label="created_at"];
+  J_id -> Job [dir=none]; J_title -> Job [dir=none]; J_desc -> Job [dir=none];
+  J_reqs -> Job [dir=none]; J_loc -> Job [dir=none]; J_smin -> Job [dir=none];
+  J_smax -> Job [dir=none]; J_type -> Job [dir=none]; J_level -> Job [dir=none];
+  J_greq -> Job [dir=none]; J_areq -> Job [dir=none]; J_active -> Job [dir=none];
+  J_created -> Job [dir=none];
+
+  // users_UploadedCV
+  UCV [shape=box, label="users_UploadedCV"];
+  UCV_id [shape=ellipse, label="id"]; UCV_path [shape=ellipse, label="file_path"];
+  UCV_fname [shape=ellipse, label="original_filename"]; UCV_time [shape=ellipse, label="uploaded_at"];
+  UCV_status [shape=ellipse, label="status"]; UCV_notes [shape=ellipse, label="notes"];
+  UCV_id -> UCV [dir=none]; UCV_path -> UCV [dir=none]; UCV_fname -> UCV [dir=none];
+  UCV_time -> UCV [dir=none]; UCV_status -> UCV [dir=none]; UCV_notes -> UCV [dir=none];
+
+  // UserCVAnalysis
+  Analysis [shape=box, label="UserCVAnalysis"];
+  AN_id [shape=ellipse, label="id"]; AN_t1p [shape=ellipse, label="top1_position"];
+  AN_t1c [shape=ellipse, label="top1_percentage"]; AN_t2p [shape=ellipse, label="top2_position"];
+  AN_t2c [shape=ellipse, label="top2_percentage"]; AN_t3p [shape=ellipse, label="top3_position"];
+  AN_t3c [shape=ellipse, label="top3_percentage"]; AN_t4p [shape=ellipse, label="top4_position"];
+  AN_t4c [shape=ellipse, label="top4_percentage"]; AN_t5p [shape=ellipse, label="top5_position"];
+  AN_t5c [shape=ellipse, label="top5_percentage"]; AN_cmt [shape=ellipse, label="comments"];
+  AN_sugg [shape=ellipse, label="suggestions"];
+  AN_id -> Analysis [dir=none]; AN_t1p -> Analysis [dir=none]; AN_t1c -> Analysis [dir=none];
+  AN_t2p -> Analysis [dir=none]; AN_t2c -> Analysis [dir=none]; AN_t3p -> Analysis [dir=none];
+  AN_t3c -> Analysis [dir=none]; AN_t4p -> Analysis [dir=none]; AN_t4c -> Analysis [dir=none];
+  AN_t5p -> Analysis [dir=none]; AN_t5c -> Analysis [dir=none]; AN_cmt -> Analysis [dir=none];
+  AN_sugg -> Analysis [dir=none];
+
+  // UserFeedback
+  UFB [shape=box, label="UserFeedback"];
+  UF_id [shape=ellipse, label="id"]; UF_rating [shape=ellipse, label="rating"];
+  UF_comment [shape=ellipse, label="comment"]; UF_created [shape=ellipse, label="created_at"];
+  UF_id -> UFB [dir=none]; UF_rating -> UFB [dir=none]; UF_comment -> UFB [dir=none];
+  UF_created -> UFB [dir=none];
+
+  // Admin CVUpload
+  ACV [shape=box, label="CVUpload (Admin)"];
+  ACV_id [shape=ellipse, label="id"]; ACV_path [shape=ellipse, label="file_path"];
+  ACV_fname [shape=ellipse, label="original_filename"]; ACV_time [shape=ellipse, label="uploaded_at"];
+  ACV_status [shape=ellipse, label="status"]; ACV_notes [shape=ellipse, label="notes"];
+  ACV_id -> ACV [dir=none]; ACV_path -> ACV [dir=none]; ACV_fname -> ACV [dir=none];
+  ACV_time -> ACV [dir=none]; ACV_status -> ACV [dir=none]; ACV_notes -> ACV [dir=none];
+
+  // ParsedResume
+  Parsed [shape=box, label="ParsedResume"];
+  PR_id [shape=ellipse, label="id"]; PR_name [shape=ellipse, label="full_name"];
+  PR_email [shape=ellipse, label="email"]; PR_phone [shape=ellipse, label="phone"];
+  PR_addr [shape=ellipse, label="address"]; PR_linkedin [shape=ellipse, label="linkedin"];
+  PR_skills [shape=ellipse, label="skills (multivalue)"]; PR_raw [shape=ellipse, label="raw_text"];
+  PR_created [shape=ellipse, label="created_at"];
+  PR_id -> Parsed [dir=none]; PR_name -> Parsed [dir=none]; PR_email -> Parsed [dir=none];
+  PR_phone -> Parsed [dir=none]; PR_addr -> Parsed [dir=none]; PR_linkedin -> Parsed [dir=none];
+  PR_skills -> Parsed [dir=none]; PR_raw -> Parsed [dir=none]; PR_created -> Parsed [dir=none];
+
+  // ResumeEntry
+  REntry [shape=box, label="ResumeEntry"];
+  RE_id [shape=ellipse, label="id"]; RE_type [shape=ellipse, label="entry_type"];
+  RE_inst [shape=ellipse, label="institution"]; RE_degree [shape=ellipse, label="degree"];
+  RE_major [shape=ellipse, label="major"]; RE_pos [shape=ellipse, label="position"];
+  RE_org [shape=ellipse, label="organization"]; RE_start [shape=ellipse, label="start_date"];
+  RE_end [shape=ellipse, label="end_date"]; RE_desc [shape=ellipse, label="description"];
+  RE_id -> REntry [dir=none]; RE_type -> REntry [dir=none]; RE_inst -> REntry [dir=none];
+  RE_degree -> REntry [dir=none]; RE_major -> REntry [dir=none]; RE_pos -> REntry [dir=none];
+  RE_org -> REntry [dir=none]; RE_start -> REntry [dir=none]; RE_end -> REntry [dir=none];
+  RE_desc -> REntry [dir=none];
+
+  // CompanyContactInfo
+  CContact [shape=box, label="CompanyContactInfo"];
+  CC_id [shape=ellipse, label="id"]; CC_email [shape=ellipse, label="email"];
+  CC_phone [shape=ellipse, label="phone"]; CC_wa [shape=ellipse, label="whatsapp"];
+  CC_web [shape=ellipse, label="website"]; CC_addr [shape=ellipse, label="address"];
+  CC_id -> CContact [dir=none]; CC_email -> CContact [dir=none]; CC_phone -> CContact [dir=none];
+  CC_wa -> CContact [dir=none]; CC_web -> CContact [dir=none]; CC_addr -> CContact [dir=none];
+
+  // AdminFeedback
+  AFB [shape=box, label="AdminFeedback"];
+  AFB_id [shape=ellipse, label="id"]; AFB_rating [shape=ellipse, label="rating"];
+  AFB_comment [shape=ellipse, label="comment"]; AFB_created [shape=ellipse, label="created_at"];
+  AFB_id -> AFB [dir=none]; AFB_rating -> AFB [dir=none]; AFB_comment -> AFB [dir=none];
+  AFB_created -> AFB [dir=none];
+
+  // ========== RELATIONSHIPS (diamonds: shape=diamond) ==========
+  // Company employs CustomUser (1..N)
+  R_employs [shape=diamond, label="employs"];
+  Company -> R_employs [label="1", dir=none];
+  R_employs -> User [label="N", dir=none];
+
+  // Company posts JobPosting (1..N)
+  R_posts [shape=diamond, label="posts"];
+  Company -> R_posts [label="1", dir=none];
+  R_posts -> Job [label="N", dir=none];
+
+  // User uploads users_UploadedCV (1..N)
+  R_uploads [shape=diamond, label="uploads"];
+  User -> R_uploads [label="1", dir=none];
+  R_uploads -> UCV [label="N", dir=none];
+
+  // UploadedCV applies_to JobPosting (N..1)
+  R_applies [shape=diamond, label="applies_to"];
+  UCV -> R_applies [label="N", dir=none];
+  R_applies -> Job [label="1", dir=none];
+
+  // UploadedCV analyzed_as UserCVAnalysis (1..0..1)
+  R_analyzed [shape=diamond, label="analyzed_as"];
+  UCV -> R_analyzed [label="1", dir=none];
+  R_analyzed -> Analysis [label="0..1", dir=none];
+
+  // User gives UserFeedback (1..N)
+  R_gives [shape=diamond, label="gives"];
+  User -> R_gives [label="1", dir=none];
+  R_gives -> UFB [label="N", dir=none];
+
+  // UserFeedback about UserCVAnalysis (N..1)
+  R_about [shape=diamond, label="about"];
+  UFB -> R_about [label="N", dir=none];
+  R_about -> Analysis [label="1", dir=none];
+
+  // AdminCV parsed_to ParsedResume (1..0..1)
+  R_parsed [shape=diamond, label="parsed_to"];
+  ACV -> R_parsed [label="1", dir=none];
+  R_parsed -> Parsed [label="0..1", dir=none];
+
+  // ParsedResume has_entry ResumeEntry (1..N)
+  R_hasentry [shape=diamond, label="has_entry"];
+  Parsed -> R_hasentry [label="1", dir=none];
+  R_hasentry -> REntry [label="N", dir=none];
+
+  // Company has_contact CompanyContactInfo (1..1)
+  R_contact [shape=diamond, label="has_contact"];
+  Company -> R_contact [label="1", dir=none];
+  R_contact -> CContact [label="1", dir=none];
+
+  // AdminFeedback reviews AdminCV (N..1)
+  R_reviews [shape=diamond, label="reviews"];
+  AFB -> R_reviews [label="N", dir=none];
+  R_reviews -> ACV [label="1", dir=none];
+}

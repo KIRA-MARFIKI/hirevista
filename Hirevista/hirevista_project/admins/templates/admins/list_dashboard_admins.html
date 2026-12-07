@@ -1,0 +1,446 @@
+{% extends 'base_admins.html' %}
+{% load static %}
+{% load custom_filters %}
+{% block extra_css %}
+<style>
+    .applicant-card {
+            padding: 1.5rem;
+            transition: all 0.2s;
+            border-radius: 0.75rem;
+        }
+        .applicant-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .avatar {
+            width: 3rem;
+            height: 3rem;
+            border-radius: 50%;
+            background-color: #e0e7ff;
+            color: #4f46e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .status-badge.completed {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .status-badge.rejected {
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+        .status-badge.pending {
+            background-color: #fefce8;
+            color: #a16207;
+        }
+        .status-badge.processing {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .action-button {
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .action-button:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .action-button.view {
+            color: #4b5563;
+        }
+        .action-button.view:hover {
+            background-color: #f3f4f6;
+        }
+        .action-button.approve {
+            color: #059669;
+        }
+        .action-button.approve:hover {
+            background-color: #ecfdf5;
+        }
+        .action-button.reject {
+            color: #dc2626;
+        }
+        .action-button.reject:hover {
+            background-color: #fef2f2;
+        }
+        .action-button.delete {
+            color: #dc2626;
+        }
+        .action-button.delete:hover {
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+        .filter-tab {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .filter-tab.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .filter-tab:not(.active):hover {
+            background-color: #f3f4f6;
+        }
+        .pagination-link {
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.375rem;
+            border: 1px solid #e5e7eb;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: colors 0.2s;
+        }
+        .pagination-link:hover {
+            background-color: #f9fafb;
+        }
+        .pagination-current {
+            background-color: #4f46e5;
+            color: white;
+            border-color: #4f46e5;
+        }
+    </style>
+    {% endblock extra_css %}
+    {% block content %}
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-2">
+                List Dashboard Users
+            </h2>
+            <span class="text-gray-600 bg-indigo-100 px-2 py-1 rounded inline-block">Posisi <i class="fas fa-briefcase mr-2"></i>
+                {{ selected_job_title }}</span>
+        </div>
+        <!-- Filter Tabs -->
+        <div class="bg-white p-4 rounded-xl shadow-sm mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <!-- Filter Buttons -->
+                <div class="flex flex-wrap items-center gap-2" x-data="{
+                    selectedStatus: '{{ selected_filter|default:'all' }}',
+                    updateFilter(type) {
+                        const params = new URLSearchParams(window.location.search);
+                        if (type !== 'all') {
+                            params.set('type', type);
+                        } else {
+                            params.delete('type');
+                        }
+                        window.location.search = params.toString();
+                    }
+                }">
+                    <!-- All Button -->
+                    <button @click="updateFilter('all')"
+                            :class="selectedStatus === 'all' ? 'filter-tab active' : 'filter-tab'"
+                            class="group">
+                        <i class='bx bx-list-ul mr-1'></i>
+                        Semua
+                        <span class="ml-2 px-2 py-1 bg-gray-100 rounded-full text-xs font-medium">
+                            {{ total_applicants }}
+                        </span>
+                    </button>
+                    
+                    <!-- Cocok Button -->
+                    <button @click="updateFilter('cocok')"
+                            :class="selectedStatus === 'cocok' ? 'filter-tab active' : 'filter-tab'"
+                            class="group">
+                        <i class='bx bx-check-circle mr-1'></i>
+                        Cocok
+                        <span class="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+                            {{ cocok_count|default:"0" }}
+                        </span>
+                    </button>
+                    
+                    <!-- Kurang Cocok Button -->
+                    <button @click="updateFilter('kurang_cocok')"
+                            :class="selectedStatus === 'kurang_cocok' ? 'filter-tab active' : 'filter-tab'"
+                            class="group">
+                        <i class='bx bx-minus-circle mr-1'></i>
+                        Kurang Cocok
+                        <span class="ml-2 px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-medium">
+                            {{ kurang_cocok_count|default:"0" }}
+                        </span>
+                    </button>
+                </div>
+                
+                <!-- Bulk Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Setuju & Tolak Semua : Show if at least 1 is waiting -->
+                    {% comment %} <template x-if="{{ waiting_count|default:0 }} > 0">
+                        <div class="flex items-center gap-2">
+                            <button @click="document.getElementById('bulk-action-form').action = '{% url 'admins:bulk_approve' %}'; document.getElementById('bulk-action-form').submit()"
+                                    class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center">
+                                <i class='bx bx-check-circle mr-1'></i> Setuju Semua
+                            </button>
+                             <button @click="document.getElementById('bulk-action-form').action = '{% url 'admins:bulk_reject' %}'; document.getElementById('bulk-action-form').submit()"
+                                    class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center">
+                                <i class='bx bx-x-circle mr-1'></i> Tolak Semua
+                            </button>
+                        </div>
+                    </template> {% endcomment %}
+
+                    <!-- Hapus Semua : Show if more than 2 are accepted or rejected -->
+                    <template x-if="({{ accepted_count|default:0 }} + {{ rejected_count|default:0 }}) > 2">
+                        <div>
+                            <button @click="document.getElementById('bulk-action-form').action = '{% url 'admins:bulk_delete' %}'; document.getElementById('bulk-action-form').submit()"
+                                    class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center">
+                                <i class='bx bx-trash mr-1'></i> Hapus Semua
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bulk Action Form -->
+        <form id="bulk-action-form" method="POST" action="">
+            {% csrf_token %}
+            <!-- Hidden inputs to carry over the current filters to the bulk action views -->
+            <input type="hidden" name="filter" value="{{ selected_job|default:'all' }}">
+            <input type="hidden" name="type" value="{{ selected_filter|default:'all' }}">
+        </form>
+        
+        <!-- CV List -->
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="divide-y divide-gray-100">
+                {% for cv_data in cvs %}
+                <div class="applicant-card hover:bg-gray-50" x-data="{ showActions: false }">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <!-- Applicant Info -->
+                        <div class="flex items-start gap-4 flex-1 min-w-0">
+                            <div class="avatar flex-shrink-0">
+                                {{ cv_data.name|default:cv_data.email|first|upper }}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-semibold text-gray-900 truncate">
+                                        {{ cv_data.name|default:cv_data.email|truncatechars:30 }}
+                                    </h3>
+                                    <span class="status-badge {% if cv_data.status == 'diterima' %}bg-blue-100 text-blue-800{% elif cv_data.status == 'ditolak' %}bg-red-100 text-red-800{% else %}pending{% endif %}">
+                                        {{ cv_data.status|title }}
+                                    </span>
+                                    <!-- Match Status Badge - only show when specific job is selected -->
+                                    {% if selected_job != 'all' %}
+                                        {% if cv_data.selected_job_found %}
+                                            {% if cv_data.is_match %}
+                                                <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full border border-green-200">
+                                                    ✓ Cocok ({{ cv_data.selected_job_percentage|floatformat:0 }}%)
+                                                </span>
+                                            {% else %}
+                                                <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full border border-yellow-200">
+                                                    ⚠ Kurang Cocok ({{ cv_data.selected_job_percentage|floatformat:0 }}%)
+                                                </span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded-full border border-red-200">
+                                                ✗ Tidak Cocok
+                                            </span>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                                {% if cv_data.name %}
+                                <p class="text-sm text-gray-500 truncate">{{ cv_data.email }}</p>
+                                {% endif %}
+                                <!-- Match Percentage -->
+                                {% if cv_data.analysis %}
+                                <div class="mt-3">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-24 bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                                            <div class="h-full rounded-full transition-all duration-300 ease-in-out
+                                                {% if cv_data.match_percentage >= 75 %}
+                                                    bg-gradient-to-r from-green-400 to-green-600
+                                                {% elif cv_data.match_percentage >= 50 %}
+                                                    bg-gradient-to-r from-yellow-400 to-yellow-600
+                                                {% else %}
+                                                    bg-gradient-to-r from-red-400 to-red-600
+                                                {% endif %}" 
+                                                style="width: {{ cv_data.match_percentage|default:0 }}%">
+                                            </div>
+                                        </div>
+                                        <span class="text-xs font-medium 
+                                            {% if cv_data.match_percentage >= 75 %}
+                                                text-green-700
+                                            {% elif cv_data.match_percentage >= 50 %}
+                                                text-yellow-700
+                                            {% else %}
+                                                text-red-700
+                                            {% endif %}
+                                            ">
+                                            {% if cv_data.match_percentage > 0 %}
+                                                {{ cv_data.match_percentage|floatformat:0 }}% Kecocokan
+                                            {% else %}
+                                                Menunggu Analisis
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <!-- Action Buttons -->
+                        <div class="flex items-center gap-2 flex-shrink-0 md:ml-4">
+                            <!-- Tombol Detail - selalu tampil -->
+                            <a href="{% url 'admins:view_detail' cv_data.cv.id %}" 
+                            class="action-button view group"
+                            title="Lihat Detail">
+                                <i class='bx bx-show text-xl group-hover:scale-110 transition-transform'></i>
+                                <span class="text-xs mt-1 hidden md:block">Detail</span>
+                            </a>
+                            <!-- Tombol Setuju dan Tolak - hanya untuk CV yang belum direspons (status: menunggu) -->
+                            {% if cv_data.cv.status == 'menunggu' %}
+                            <form action="{% url 'admins:respond_cv' cv_data.cv.id %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" 
+                                    class="action-button approve group"
+                                    title="Setuju"
+                                    onclick="return confirm('Apakah Anda yakin ingin menyetujui CV ini?')">
+                                    <i class='bx bx-check text-xl group-hover:scale-110 transition-transform'></i>
+                                    <span class="text-xs mt-1 hidden md:block">Setuju</span>
+                                </button>
+                            </form>
+                            <form action="{% url 'admins:reject_cv' cv_data.cv.id %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" 
+                                    class="action-button reject group"
+                                    title="Tolak"
+                                    onclick="return confirm('Apakah Anda yakin ingin menolak CV ini?')">
+                                    <i class='bx bx-x text-xl group-hover:scale-110 transition-transform'></i>
+                                    <span class="text-xs mt-1 hidden md:block">Tolak</span>
+                                </button>
+                            </form>
+                            {% endif %}
+                            <!-- Tombol Delete - hanya untuk CV yang sudah direspons (sudah disetujui/ditolak) -->
+                            {% if cv_data.cv.status == 'diterima' or cv_data.cv.status == 'ditolak' %}
+                            <form action="{% url 'admins:delete_user_cv' cv_data.cv.id %}" method="post" class="inline">
+                                {% csrf_token %}
+                                <button type="submit" 
+                                    class="action-button delete group"
+                                    title="Hapus CV"
+                                    onclick="return confirm('Apakah Anda yakin ingin menghapus CV ini? Tindakan ini tidak dapat dibatalkan.')">
+                                    <i class='bx bx-trash text-xl group-hover:scale-110 transition-transform'></i>
+                                    <span class="text-xs mt-1 hidden md:block">Hapus</span>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <!-- Position Recommendations -->
+                    {% if cv_data.positions %}
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <div class="flex justify-between items-center mb-1">
+                            <h4 class="text-sm font-medium text-gray-500">Rekomendasi Posisi:</h4>
+                            {% if cv_data.job_match_threshold > 0 %}
+                            <div class="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full">
+                                <i class='bx bx-line-chart text-sm'></i>
+                                <span class="text-sm font-medium">Batas Kecocokan: {{ cv_data.job_match_threshold }}%</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            {% for pos in cv_data.positions %}
+                                <span class="px-3 py-1 text-xs rounded-full font-medium
+                                            {% if pos.is_selected_job %}
+                                                {% if pos.meets_threshold %}
+                                                    bg-green-50 text-green-700 border border-green-200 ring-2 ring-green-300
+                                                {% else %}
+                                                    bg-yellow-50 text-yellow-700 border border-yellow-200 ring-2 ring-yellow-300
+                                                {% endif %}
+                                            {% else %}
+                                                {% if pos.meets_threshold %}
+                                                    bg-green-50 text-green-700 border border-green-100
+                                                {% else %}
+                                                    bg-gray-50 text-gray-700 border border-gray-100
+                                                {% endif %}
+                                            {% endif %}">
+                                    {{ pos.position }} ({{ pos.percentage|floatformat:0 }}%)
+                                    {% if pos.is_selected_job %}
+                                        <span class="ml-1 text-xs">
+                                            {% if pos.meets_threshold %}
+                                                ✓
+                                            {% else %}
+                                                ✗
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <div class="p-12 text-center text-gray-500">
+                    <i class='bx bx-package text-4xl mb-3 text-gray-200'></i>
+                    <p class="text-gray-400">Tidak ada data yang ditemukan.</p>
+                    <p class="text-sm mt-2 text-gray-400">Coba ubah filter pencarian Anda</p>
+                </div>
+                {% endfor %}
+            </div>
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-sm text-gray-500">
+                        Menampilkan <span class="font-medium">{{ page_obj.start_index }}</span> 
+                        sampai <span class="font-medium">{{ page_obj.end_index }}</span> dari 
+                        <span class="font-medium">{{ page_obj.paginator.count }}</span> hasil
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-1">
+                        {% if page_obj.has_previous %}
+                            <a href="?page=1{% if selected_job %}&filter={{ selected_job }}{% endif %}{% if selected_filter != 'all' %}&type={{ selected_filter }}{% endif %}" 
+                            class="pagination-link"
+                            title="Halaman pertama">
+                                &laquo;
+                            </a>
+                            <a href="?page={{ page_obj.previous_page_number }}{% if selected_job %}&filter={{ selected_job }}{% endif %}{% if selected_filter != 'all' %}&type={{ selected_filter }}{% endif %}" 
+                            class="pagination-link"
+                            title="Sebelumnya">
+                                &lsaquo;
+                            </a>
+                        {% endif %}
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <span class="pagination-link pagination-current">
+                                    {{ num }}
+                                </span>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <a href="?page={{ num }}{% if selected_job %}&filter={{ selected_job }}{% endif %}{% if selected_filter != 'all' %}&type={{ selected_filter }}{% endif %}" 
+                                class="pagination-link">
+                                    {{ num }}
+                                </a>
+                            {% elif num == page_obj.number|add:'-4' or num == page_obj.number|add:'4' %}
+                                <span class="px-3 py-1">...</span>
+                            {% endif %}
+                        {% endfor %}
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}{% if selected_job %}&filter={{ selected_job }}{% endif %}{% if selected_filter != 'all' %}&type={{ selected_filter }}{% endif %}" 
+                            class="pagination-link"
+                            title="Berikutnya">
+                                &rsaquo;
+                            </a>
+                            <a href="?page={{ page_obj.paginator.num_pages }}{% if selected_job %}&filter={{ selected_job }}{% endif %}{% if selected_filter != 'all' %}&type={{ selected_filter }}{% endif %}" 
+                            class="pagination-link"
+                            title="Halaman terakhir">
+                                &raquo;
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endblock content %}

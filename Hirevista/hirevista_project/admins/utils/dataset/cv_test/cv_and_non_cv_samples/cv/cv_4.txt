@@ -1,0 +1,57 @@
+FAUZI ISYRIN
+ About Me
+ I’m a software developer with expertise
+ in Mobile Development using Flutter,
+ Web Development using Javascript and
+ Laravel. Effective communicator, team
+ player, and problem solver. Passionate
+ about 
+creating 
+user-friendly
+ applications. Seeking opportunities to
+ contribute skills to innovative projects
+ and advance my career in software
+ development.
+ +62 822-1845-4972
+ fauziisyrin7@gmail.com
+ Pidung, Kerinci, Jambi, Indonesia,
+ 37173
+ https://github.com/Fauzi3007
+ www.linkedin.com/in/fauzi-isyrin
+apridal-405508221
+ Link to more projects
+ EXPERTISE
+ Problem Solving
+ Creativity
+ Critical Thinking
+ Team Work
+ Multimedia
+ APRIDAL
+ Software Developer
+ EXPERIENCE
+ Dirjen PPKTrans
+ Jakarta - Indonesia
+ June 2023 - July 2023
+ Web Financial Realization Information System using Laravel
+ that monitors the financial realization percentage reports
+ on a weekly basis at each branch of Dirjen PPKTrans.
+ Registered with Intellectual Property Rights.
+ https://realisasikeuangan.my.id/
+ Motion Graphic Artist VSGA
+ Padang - Indonesia
+ September 2023
+ Certified Motion Graphic Artist by Kominfo and AINAKI
+ (Indonesia’s Animation Industries Association)
+ LANGUAGE
+ Indonesian
+ English
+ Japanese (Basic)
+ EDUCATION
+ Politeknik Negeri Padang
+ D4 Software Engineering
+ 2021-Present
+ SKILLS SUMMARY
+ Flutter
+ Laravel
+ Google Cloud Platform
+ ThreeJS

@@ -1,0 +1,354 @@
+<!--admins/templates/admins/form_edit_jobs.html-->
+{% extends 'base_admins.html' %}
+{% block title %}Edit Lowongan - Hire Vista{% endblock %}
+{% block content %}
+
+<div class="max-w-4xl mx-auto p-4">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Edit Lowongan Pekerjaan</h1>
+
+    <form method="post" action="" class="bg-white rounded-xl shadow-sm p-6" onsubmit="return validateForm()">
+        {% csrf_token %}
+        
+        <div class="mb-8 space-y-6">
+            <!-- Posisi -->
+            <div>
+                <label for="posisi" class="block mb-2 font-medium text-gray-700">Posisi <span class="text-red-500">*</span></label>
+                <input type="text" 
+                       id="posisi" 
+                       name="posisi" 
+                       value="{{ job.title }}" 
+                       required 
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+            </div>
+
+            <!-- Divisi Perusahaan -->
+            <div>
+                <label for="devisi_perusahaan" class="block mb-2 font-medium text-gray-700">Divisi Perusahaan <span class="text-red-500">*</span></label>
+                <input type="text" 
+                       id="devisi_perusahaan" 
+                       name="devisi_perusahaan" 
+                       value="{{ job.department }}" 
+                       required 
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+            </div>
+
+            <!-- Bagian Gaji -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="gaji_nominal" class="block mb-2 font-medium text-gray-700">Nominal Gaji <span class="text-red-500">*</span></label>
+                    <div class="flex">
+                        <span class="inline-flex items-center px-4 py-2 bg-gray-100 border border-r-0 rounded-l-lg">Rp</span>
+                        <input type="text" 
+                            id="gaji_nominal" 
+                            name="gaji_nominal" 
+                            min="1000"
+                            max="100000000000" pattern="[0-9.]+" 
+                            value="{{ job.salary }}"
+                            required
+                            class="w-full border border-gray-300 rounded-r-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="gaji_jenis" class="block mb-2 font-medium text-gray-700">Jenis Gaji <span class="text-red-500">*</span></label>
+                    <select name="gaji_jenis" 
+                            id="gaji_jenis" 
+                            required
+                            class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <option value="hari" {% if job.salary_type == 'hari' %}selected{% endif %}>Harian</option>
+                        <option value="minggu" {% if job.salary_type == 'minggu' %}selected{% endif %}>Mingguan</option>
+                        <option value="bulan" {% if job.salary_type == 'bulan' %}selected{% endif %}>Bulanan</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Pengalaman -->
+            <div>
+                <label for="pengalaman" class="block mb-2 font-medium text-gray-700">Pengalaman <span class="text-red-500">*</span></label>
+                <select name="pengalaman" 
+                        id="pengalaman" 
+                        required 
+                        class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <option value="Tanpa Pengalaman" {% if job.experience_level == 'Tanpa Pengalaman' %}selected{% endif %}>Tanpa Pengalaman</option>
+                    <option value="Kurang 1 Tahun" {% if job.experience_level == 'Kurang 1 Tahun' %}selected{% endif %}>Kurang 1 Tahun</option>
+                    <option value="1 Tahun" {% if job.experience_level == '1 Tahun' %}selected{% endif %}>1 Tahun</option>
+                    <option value="2 Tahun" {% if job.experience_level == '2 Tahun' %}selected{% endif %}>2 Tahun</option>
+                    <option value="3 Tahun" {% if job.experience_level == '3 Tahun' %}selected{% endif %}>3 Tahun</option>
+                </select>
+            </div>
+
+            <!-- Durasi Aktif dan Batas Kecocokan -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="active_duration" class="block mb-2 font-medium text-gray-700">Durasi Aktif Lowongan <span class="text-red-500">*</span></label>
+                    <div class="flex">
+                        <input type="number" 
+                            id="active_duration" 
+                            name="active_duration" 
+                            min="1"
+                            max="365" 
+                            value="{{ job.active_duration|default:30 }}"
+                            placeholder="30"
+                            required
+                            class="w-full border border-gray-300 rounded-l-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <span class="inline-flex items-center px-4 py-2 bg-gray-100 border border-l-0 rounded-r-lg text-sm">hari</span>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">Lowongan akan otomatis nonaktif setelah durasi ini berakhir</p>
+                </div>
+                
+                <div>
+                    <label for="match_threshold" class="block mb-2 font-medium text-gray-700">Batas Kecocokan Minimal</label>
+                    <div class="flex">
+                        <input type="number" 
+                            id="match_threshold" 
+                            name="match_threshold" 
+                            min="0"
+                            max="100" 
+                            value="{{ job.match_threshold|default:0 }}"
+                            placeholder="0"
+                            class="w-full border border-gray-300 rounded-l-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <span class="inline-flex items-center px-4 py-2 bg-gray-100 border border-l-0 rounded-r-lg text-sm">%</span>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500">CV dengan kecocokan di bawah persentase ini akan disaring otomatis</p>
+                </div>
+            </div>
+
+            <!-- Pekerjaan & Gender -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block mb-2 font-medium text-gray-700">Jenis Pekerjaan <span class="text-red-500">*</span></label>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="inline-flex items-center">
+                            <input type="radio" 
+                                   name="pekerjaan" 
+                                   value="fulltime" 
+                                   class="text-indigo-600 focus:ring-indigo-500"
+                                   {% if job.job_type == 'fulltime' %}checked{% endif %}>
+                            <span class="ml-2">Full Time</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" 
+                                   name="pekerjaan" 
+                                   value="remote" 
+                                   class="text-indigo-600 focus:ring-indigo-500"
+                                   {% if job.job_type == 'remote' %}checked{% endif %}>
+                            <span class="ml-2">Freelance/Remote</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block mb-2 font-medium text-gray-700">Gender <span class="text-red-500">*</span></label>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="inline-flex items-center">
+                            <input type="radio" 
+                                   name="gender" 
+                                   value="Perempuan" 
+                                   class="text-indigo-600 focus:ring-indigo-500"
+                                   {% if job.gender == 'Perempuan' %}checked{% endif %}>
+                            <span class="ml-2">Perempuan</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" 
+                                   name="gender" 
+                                   value="Laki-laki" 
+                                   class="text-indigo-600 focus:ring-indigo-500"
+                                   {% if job.gender == 'Laki-laki' %}checked{% endif %}>
+                            <span class="ml-2">Laki-laki</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" 
+                                   name="gender" 
+                                   value="Laki_perempuan" 
+                                   class="text-indigo-600 focus:ring-indigo-500"
+                                   {% if job.gender == 'Laki-laki & Perempuan' %}checked{% endif %}>
+                            <span class="ml-2">Laki/Perempuan</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pendidikan -->
+            <div>
+                <label for="pendidikan" class="block mb-2 font-medium text-gray-700">Pendidikan <span class="text-red-500">*</span></label>
+                <input type="text" 
+                       id="pendidikan" 
+                       name="pendidikan" 
+                       value="{{ job.education_level }}" 
+                       required 
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+            </div>
+
+            <!-- Umur -->
+            <div>
+                <label for="umur" class="block mb-2 font-medium text-gray-700">Umur <span class="text-red-500">*</span></label>
+                <input type="text" 
+                       id="umur" 
+                       name="umur" 
+                       value="{{ job.age_requirement }}" 
+                       required 
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+            </div>
+
+            <!-- Lokasi -->
+            <div>
+                <label for="lokasi" class="block mb-2 font-medium text-gray-700">Lokasi <span class="text-red-500">*</span></label>
+                <textarea id="lokasi" 
+                          name="lokasi" 
+                          rows="3" 
+                          required 
+                          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">{{ job.location }}</textarea>
+            </div>
+
+            <!-- Syarat -->
+            <div>
+                <label for="syarat" class="block mb-2 font-medium text-gray-700">Kualifikasi <span class="text-red-500">*</span></label>
+                <textarea id="syarat" 
+                          name="syarat" 
+                          rows="4" 
+                          required 
+                          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">{{ job.requirements }}</textarea>
+            </div>
+
+            <!-- Deskripsi -->
+            <div>
+                <label for="deskripsi" class="block mb-2 font-medium text-gray-700">Deskripsi Pekerjaan <span class="text-red-500">*</span></label>
+                <textarea id="deskripsi" 
+                          name="deskripsi" 
+                          rows="5" 
+                          required 
+                          class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent">{{ job.description }}</textarea>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-col sm:flex-row justify-end gap-4 mt-8 pt-6 border-t border-gray-200">
+            <a href="{% url 'admins:jobs_list' %}" 
+               class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-center">
+                Batal
+            </a>
+            <button type="submit" 
+                    class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                Simpan Perubahan
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function validateForm() {
+    const requiredInputs = document.querySelectorAll('[required]');
+    let isValid = true;
+
+    // Validasi input required
+    requiredInputs.forEach(input => {
+        if (!input.value.trim()) {
+            isValid = false;
+            input.classList.add('border-red-500');
+            // Tambahkan pesan error
+            if (!input.nextElementSibling || !input.nextElementSibling.classList.contains('text-red-500')) {
+                const errorMsg = document.createElement('p');
+                errorMsg.className = 'mt-1 text-sm text-red-500';
+                errorMsg.textContent = 'Field ini wajib diisi';
+                input.parentNode.insertBefore(errorMsg, input.nextSibling);
+            }
+        } else {
+            input.classList.remove('border-red-500');
+            // Hapus pesan error jika ada
+            if (input.nextElementSibling && input.nextElementSibling.classList.contains('text-red-500')) {
+                input.parentNode.removeChild(input.nextElementSibling);
+            }
+        }
+    });
+
+    // Validasi gaji nominal
+    const gajiNominal = document.getElementById('gaji_nominal');
+    if (gajiNominal && gajiNominal.value) {
+        const cleanedSalary = gajiNominal.value.replace(/\./g, '');
+        const value = parseInt(cleanedSalary);
+        if (isNaN(value) || value < 1000 || value > 100000000000) {
+            isValid = false;
+            gajiNominal.classList.add('border-red-500');
+            // Tambahkan pesan error
+            if (!gajiNominal.nextElementSibling || !gajiNominal.nextElementSibling.classList.contains('text-red-500')) {
+                const errorMsg = document.createElement('p');
+                errorMsg.className = 'mt-1 text-sm text-red-500';
+                errorMsg.textContent = 'Nominal gaji harus antara Rp 1.000 dan Rp 100.000.000.000';
+                gajiNominal.parentNode.parentNode.insertBefore(errorMsg, gajiNominal.parentNode.nextSibling);
+            }
+        } else {
+            gajiNominal.classList.remove('border-red-500');
+            // Hapus pesan error jika ada
+            const nextSibling = gajiNominal.parentNode.nextSibling;
+            if (nextSibling && nextSibling.classList && nextSibling.classList.contains('text-red-500')) {
+                gajiNominal.parentNode.parentNode.removeChild(nextSibling);
+            }
+        }
+    }
+
+    // Validasi durasi aktif
+    const activeDuration = document.getElementById('active_duration');
+    if (activeDuration && activeDuration.value) {
+        const value = parseInt(activeDuration.value);
+        if (value < 1 || value > 365) {
+            isValid = false;
+            activeDuration.classList.add('border-red-500');
+            // Tambahkan pesan error
+            if (!activeDuration.nextElementSibling || !activeDuration.nextElementSibling.classList.contains('text-red-500')) {
+                const errorMsg = document.createElement('p');
+                errorMsg.className = 'mt-1 text-sm text-red-500';
+                errorMsg.textContent = 'Durasi aktif harus antara 1 dan 365 hari';
+                activeDuration.parentNode.parentNode.insertBefore(errorMsg, activeDuration.parentNode.nextSibling);
+            }
+        } else {
+            activeDuration.classList.remove('border-red-500');
+            // Hapus pesan error jika ada
+            const nextSibling = activeDuration.parentNode.nextSibling;
+            if (nextSibling && nextSibling.classList && nextSibling.classList.contains('text-red-500')) {
+                activeDuration.parentNode.parentNode.removeChild(nextSibling);
+            }
+        }
+    }
+
+    // Validasi batas kecocokan
+    const matchThreshold = document.getElementById('match_threshold');
+    if (matchThreshold && matchThreshold.value) {
+        const value = parseInt(matchThreshold.value);
+        if (value < 0 || value > 100) {
+            isValid = false;
+            matchThreshold.classList.add('border-red-500');
+            // Tambahkan pesan error
+            if (!matchThreshold.nextElementSibling || !matchThreshold.nextElementSibling.classList.contains('text-red-500')) {
+                const errorMsg = document.createElement('p');
+                errorMsg.className = 'mt-1 text-sm text-red-500';
+                errorMsg.textContent = 'Batas kecocokan harus antara 0 dan 100%';
+                matchThreshold.parentNode.parentNode.insertBefore(errorMsg, matchThreshold.parentNode.nextSibling);
+            }
+        } else {
+            matchThreshold.classList.remove('border-red-500');
+            // Hapus pesan error jika ada
+            const nextSibling = matchThreshold.parentNode.nextSibling;
+            if (nextSibling && nextSibling.classList && nextSibling.classList.contains('text-red-500')) {
+                matchThreshold.parentNode.parentNode.removeChild(nextSibling);
+            }
+        }
+    }
+
+    return isValid;
+}
+
+// Hapus pesan error saat input diisi
+const inputs = document.querySelectorAll('input, textarea, select');
+inputs.forEach(input => {
+    input.addEventListener('input', function() {
+        if (this.value.trim()) {
+            this.classList.remove('border-red-500');
+            // Hapus pesan error jika ada
+            if (this.nextElementSibling && this.nextElementSibling.classList.contains('text-red-500')) {
+                this.parentNode.removeChild(this.nextElementSibling);
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

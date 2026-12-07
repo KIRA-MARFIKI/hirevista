@@ -1,0 +1,137 @@
+<!--admins/templates/admins/view_cv.html-->
+{% extends 'base_admins.html' %}
+{% block title %}Kelola Contoh CV - Hi!reVista{% endblock %}
+{% block content %}
+<div class="container mx-auto py-8 px-4">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold text-gray-800">Kelola Contoh CV</h2>
+        <a href="{% url 'admins:cv_upload' %}"
+           class="px-6 py-2 bg-[#2A1A4A] text-white rounded-lg hover:bg-indigo-700 transition duration-300 flex items-center gap-2 shadow-sm">
+            <i class='bx bx-plus'></i> Unggah Contoh Baru
+        </a>
+    </div>
+
+    {% if resumes or other_uploads %}
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Kandidat / File</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal Unggah</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status Proses</th>
+                        <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="cv-table-body" class="bg-white divide-y divide-gray-200">
+                    {% for item in other_uploads %}
+                        {% include 'admins/partials/cv_row.html' with item=item %}
+                    {% endfor %}
+                    {% for item in resumes %}
+                        {% include 'admins/partials/cv_row.html' with item=item %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-12 bg-white rounded-lg shadow-md">
+        <i class='bx bx-file-find text-6xl text-gray-300 mb-4'></i>
+        <h3 class="text-lg font-medium text-gray-900">Belum Ada Contoh CV</h3>
+        <p class="mt-1 text-sm text-gray-500">Mulai dengan mengunggah contoh CV pertama Anda.</p>
+    </div>
+    {% endif %}
+</div>
+
+<div id="preview-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden items-center justify-center p-4 transition-opacity duration-300">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-full flex flex-col transform transition-transform duration-300 scale-95">
+        <div class="flex justify-between items-center p-4 border-b">
+            <h3 id="modal-title" class="text-lg font-semibold text-gray-800">Pratinjau CV</h3>
+            <button id="modal-close-btn" class="text-gray-500 hover:text-gray-800">
+                <i class='bx bx-x text-2xl'></i>
+            </button>
+        </div>
+        <div id="modal-content" class="p-2 md:p-4 flex-grow overflow-auto">
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const modal = document.getElementById('preview-modal');
+        if (!modal) return;
+    
+        const modalContentContainer = modal.querySelector('.transform');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const modalContent = document.getElementById('modal-content');
+        const modalTitle = document.getElementById('modal-title');
+        
+        const openModal = (url, filename) => {
+            modalContent.innerHTML = '<div class="flex justify-center items-center h-full"><i class="bx bx-loader-alt bx-spin text-4xl text-gray-500"></i></div>';
+            modalTitle.textContent = 'Pratinjau: ${filename}';
+            const extension = url.split('.').pop().toLowerCase();
+    
+            if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+                const img = document.createElement('img');
+                img.src = url;
+                img.className = 'max-w-full max-h-full mx-auto';
+                modalContent.innerHTML = '';
+                modalContent.appendChild(img);
+            } else if (extension === 'pdf') {
+                const iframe = document.createElement('iframe');
+                iframe.src = url;
+                iframe.className = 'w-full h-[75vh] border-none';
+                modalContent.innerHTML = '';
+                modalContent.appendChild(iframe);
+            } else {
+                modalContent.innerHTML = '<div class="text-center p-8"><p class="text-gray-600">Pratinjau tidak tersedia untuk tipe file ini.</p><a href="${url}" target="_blank" class="text-indigo-600 hover:underline mt-4 inline-block">Buka di tab baru</a></div>';
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContentContainer.classList.remove('scale-95');
+            }, 10);
+        };
+    
+        const closeModal = () => {
+            modal.classList.add('opacity-0');
+            modalContentContainer.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                modalContent.innerHTML = '';
+            }, 300);
+        };
+    
+        const cvTableBody = document.getElementById('cv-table-body');
+        if (cvTableBody) {
+            cvTableBody.addEventListener('click', function(e) {
+                const previewButton = e.target.closest('.preview-btn');
+                if (previewButton) {
+                    e.preventDefault();
+                    const url = previewButton.dataset.url;
+                    const filename = previewButton.dataset.filename;
+                    openModal(url, filename);
+                }
+            });
+        }
+    
+        if (modalCloseBtn) {
+            modalCloseBtn.addEventListener('click', closeModal);
+        }
+        
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+    
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "Escape" && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        });
+    });
+    </script>
+{% endblock %}

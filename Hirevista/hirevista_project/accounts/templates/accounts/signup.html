@@ -1,0 +1,125 @@
+<!--hirevista_project/accounts/templates/accounts/signup.html-->
+{% extends 'base_accounts.html' %}
+{% load i18n %}
+{% block content %}
+<div class="flex items-center min-h-screen bg-transparent text-white">
+    <div class="hidden md:flex md:w-1/2 bg-cover bg-center relative" style="background-image: url('/static/img/bg2.jpg');">
+        <div class="absolute inset-0 bg-black opacity-60"></div>
+        <div class="relative z-10 flex flex-col items-start justify-center px-12 h-full">
+            <h2 class="text-4xl font-bold mb-4">Welcome Hi!re Vista</h2>
+            <p class="text-lg mb-6">Sign in to continue your academic journey.</p>
+            <div class="flex gap-4 text-xl">
+                <a href="#" class="hover:text-gray-400"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="hover:text-gray-400"><i class="fab fa-facebook"></i></a>
+                <a href="#" class="hover:text-gray-400"><i class="fab fa-instagram"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="w-full md:max-w-xl p-10 space-y-8 bg-gray-800 rounded-lg mx-auto shadow-lg">
+        <div class="text-center">
+            <h2 class="text-3xl font-extrabold text-white">
+                {% trans "Buat Akun Baru" %}    
+            </h2>
+            <p class="mt-2 text-sm text-gray-400">
+                {% trans "Sudah punya akun?" %} 
+                <a href="{% url 'accounts:login' %}" class="font-medium text-indigo-400 hover:text-indigo-300">
+                    {% trans "Masuk disini" %}
+                </a>
+            </p>
+        </div>
+
+        <form class="mt-8 space-y-6" method="POST" novalidate>
+            {% csrf_token %}
+                    
+            {% if form.errors %}
+            <div class="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded-lg" role="alert">
+                <div class="font-bold">{% trans "Terjadi kesalahan:" %}</div>
+                <ul class="mt-1.5 list-disc list-inside">
+                    {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li>{{ error|escape }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <li>{{ error|escape }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+            {% endif %}
+
+            <div class="space-y-4">
+                <div>
+                            <label for="{{ form.full_name.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">
+                                {{ form.full_name.label }}
+                            </label>
+                            {{ form.full_name }}
+                            {% if form.full_name.help_text %}
+                            <p class="mt-1 text-xs text-gray-400">{{ form.full_name.help_text }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.email.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">
+                                {{ form.email.label }}
+                            </label>
+                            {{ form.email }}
+                            {% if form.email.help_text %}
+                            <p class="mt-1 text-xs text-gray-400">{{ form.email.help_text }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.gender.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">
+                                {{ form.gender.label }}
+                            </label>
+                            {{ form.gender }}
+                            {% if form.gender.help_text %}
+                            <p class="mt-1 text-xs text-gray-400">{{ form.gender.help_text }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.date_of_birth.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">
+                                {{ form.date_of_birth.label }}
+                            </label>
+                            {{ form.date_of_birth }}
+                            {% if form.date_of_birth.help_text %}
+                            <p class="mt-1 text-xs text-gray-400">{{ form.date_of_birth.help_text }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.password1.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">
+                                {{ form.password1.label }}
+                            </label>
+                            {{ form.password1 }}
+                            {% if form.password1.help_text %}
+                            <p class="mt-1 text-xs text-gray-400">{{ form.password1.help_text }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div>
+                            <label for="{{ form.password2.id_for_label }}" class="block text-sm font-medium text-gray-300 mb-1">
+                                {{ form.password2.label }}
+                            </label>
+                            {{ form.password2 }}
+                            {% if form.password2.help_text %}
+                            <p class="mt-1 text-xs text-gray-400">{{ form.password2.help_text }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors">
+                            <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                                <i class="fas fa-user-plus"></i>
+                            </span>
+                            {% trans "Daftar Sekarang" %}
+                        </button>
+                    </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

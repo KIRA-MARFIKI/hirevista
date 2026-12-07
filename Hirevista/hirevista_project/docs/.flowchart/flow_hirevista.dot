@@ -1,0 +1,77 @@
+digraph HIREVISTA_FLOW {
+  graph [rankdir=LR, splines=ortho, nodesep=0.6, ranksep=0.9, compound=true];
+  node  [shape=box, fontname="Segoe UI", fontsize=10];
+  edge  [fontname="Segoe UI", fontsize=9, arrowsize=0.8];
+
+  // ======= USER LANE =======
+  subgraph cluster_user {
+    label="User"; style=filled; color="#BBBBBB55"; fillcolor="#E8F4FF";
+    u_open    [label="Open App"];
+    u_browse  [label="Browse Jobs"];
+    u_select  [label="Filter / Select Job"];
+    u_upload  [label="Upload CV (PDF/DOCX)"];
+    u_result  [label="Display:\n• Match score\n• Fit summary\n• Next steps (apply/contact)"];
+  }
+
+  // ======= SYSTEM LANE =======
+  subgraph cluster_system {
+    label="System"; style=filled; color="#BBBBBB55"; fillcolor="#F5F5F5";
+
+    s_validate     [label="Validate file type & size"];
+    s_av_decision  [label="Virus/Malware scan OK?", shape=diamond];
+
+    s_reject   [label="Reject upload with reason"];
+
+    s_ocr      [label="OCR - Extract Text"];
+    n_ocr      [label="• Detect layout (columns, tables)\n• Extract text (PDF/DOCX/image)\n• Normalize encoding & whitespace", shape=note];
+
+    s_prep     [label="Preprocess Text"];
+    n_prep     [label="• Language detection\n• Cleanup (stopwords, punctuation)\n• Deduplicate fragments", shape=note];
+
+    s_nlp      [label="NLP - Information Extraction"];
+    n_nlp      [label="• NER: name, email, phone\n• Skills, experience, education\n• Dates, companies, durations\n• Keyword/phrase extraction", shape=note];
+
+    s_cls      [label="Classification"];
+    n_cls      [label="• Role family / discipline\n• Seniority level\n• Industry/domain tags", shape=note];
+
+    s_chain    [label="AI Chain - Matching & Scoring"];
+    n_chain    [label="• Build candidate profile\n• Retrieve job requirements (RAG)\n• Compute fit per requirement\n• Explanations & recommendations", shape=note];
+
+    s_prepare  [label="Prepare Result View"];
+  }
+
+  // ======= DATABASE LANE =======
+  subgraph cluster_db {
+    label="Database"; style=filled; color="#BBBBBB55"; fillcolor="#FFF9E6";
+    db_save [label="Persist:\n• CV file/blob/path\n• Parsed fields & features\n• Application status\n• Match scores & logs", shape=cylinder];
+  }
+
+  // ======= ADMIN LANE =======
+  subgraph cluster_admin {
+    label="Admin"; style=filled; color="#BBBBBB55"; fillcolor="#F0FFF0";
+    a_login  [label="Admin Login"];
+    a_crud   [label="CRUD Jobs\n(Create/Update/Delete\nPublish/Unpublish\nSet requirements)"];
+    a_view   [label="View Applicants"];
+    a_inspect [label="Inspect parsing logs & scores"];
+    a_update [label="Update job requirements (iterate)"];
+  }
+
+  // ======= SYSTEM (ADMIN SUPPORT) =======
+  subgraph cluster_system2 {
+    label="System (Admin Ops)"; style=filled; color="#BBBBBB55"; fillcolor="#F5F5F5";
+    s_job_validate [label="Validate & version job specs"];
+    s_search       [label="Search/Filter applicants\n(By job / score / skills)"];
+  }
+
+  // ======= USER MAIN FLOW =======
+  u_open -> u_browse -> u_select -> u_upload -> s_validate -> s_av_decision;
+
+  s_av_decision -> s_reject [xlabel="No"];
+  s_av_decision -> s_ocr    [xlabel="Yes"];
+
+  s_ocr -> n_ocr -> s_prep -> n_prep -> s_nlp -> n_nlp
+        -> s_cls -> n_cls -> s_chain -> n_chain -> db_save -> s_prepare -> u_result;
+
+  // ======= ADMIN FLOW (independen) =======
+  a_login -> a_crud -> s_job_validate -> a_view -> s_search -> a_inspect -> a_update;
+}

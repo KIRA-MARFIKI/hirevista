@@ -1,0 +1,35 @@
+{
+    "test_name": "sample_resume_1",
+    "input": {
+        "text_content": "ANDI SETIAWAN\\nJl. Merdeka No. 123, Jakarta 12345\\n081234567890 | andi.setiawan@email.com\\n\\nPENGALAMAN KERJA\\n\\nSoftware Engineer\\nPT Teknologi Maju, Jakarta\\nJuni 2020 - Sekarang\\n- Mengembangkan aplikasi web menggunakan Python dan Django\\n- Menerapkan model machine learning untuk analisis data\\n\\nPENDIDIKAN\\n\\nS1 Teknik Informatika\\nUniversitas Indonesia\\n2016 - 2020\\nIPK: 3.75/4.00\\n\\nSKILL\\n- Python, Django, Machine Learning\\n- JavaScript, React\\n- SQL, NoSQL\\n\\nSERTIFIKAT\\n- Certified Python Developer\\n- Machine Learning Specialization\\n\\nLINKEDIN\\nlinkedin.com/in/andis"
+    },
+    "expected": {
+        "full_name": "ANDI SETIAWAN",
+        "email": ["andi.setiawan@email.com"],
+        "phone": ["081234567890"],
+        "address": "Jl. Merdeka No. 123, Jakarta 12345",
+        "linkedin": "linkedin.com/in/andis",
+        "skill": ["Python", "Django", "Machine Learning", "JavaScript", "React", "SQL", "NoSQL"],
+        "experience": [
+            {
+                "position": "Software Engineer",
+                "organization": "PT Teknologi Maju",
+                "start_date": "Juni 2020",
+                "end_date": "Sekarang"
+            }
+        ],
+        "education": [
+            {
+                "institution": "Universitas Indonesia",
+                "degree": "S1 Teknik Informatika",
+                "start_date": "2016",
+                "end_date": "2020",
+                "gpa": 3.75
+            }
+        ],
+        "certificate": [
+            "Certified Python Developer",
+            "Machine Learning Specialization"
+        ]
+    }
+}

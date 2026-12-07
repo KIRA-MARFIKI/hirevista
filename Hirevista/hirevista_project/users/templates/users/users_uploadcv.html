@@ -1,0 +1,275 @@
+<!--users/templates/users/users_uploadcv.html-->
+{% extends 'base_users.html' %}
+{% block title %}Upload CV - Hi!reVista{% endblock %}
+{% block content %}
+<div class="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-3xl mx-auto">
+
+        <div id="loading-screen" class="fixed inset-0 bg-white z-50 flex items-center justify-center hidden">
+            <div class="text-center max-w-md mx-auto px-6">
+                <div class="w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-6"></div>
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Menganalisis CV Anda</h2>
+                <div id="loading-steps" class="space-y-2 mb-4">
+                    <div id="step-1" class="flex items-center text-gray-600">
+                        <i class="fas fa-circle-notch fa-spin text-indigo-600 mr-3"></i>
+                        <span>Membaca dan memverifikasi file CV...</span>
+                    </div>
+                    <div id="step-2" class="flex items-center text-gray-400 hidden">
+                        <i class="fas fa-circle-notch fa-spin text-indigo-600 mr-3"></i>
+                        <span>Menganalisis konten dan kualifikasi...</span>
+                    </div>
+                    <div id="step-3" class="flex items-center text-gray-400 hidden">
+                        <i class="fas fa-circle-notch fa-spin text-indigo-600 mr-3"></i>
+                        <span>Mencocokkan dengan posisi yang tersedia...</span>
+                    </div>
+                    <div id="step-4" class="flex items-center text-gray-400 hidden">
+                        <i class="fas fa-circle-notch fa-spin text-indigo-600 mr-3"></i>
+                        <span>Menyiapkan rekomendasi dan saran...</span>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-500">Proses ini membutuhkan waktu beberapa detik</p>
+            </div>
+        </div>
+
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-gray-900 mb-4">Upload Your CV</h1>
+            <p class="text-lg text-gray-600">Get personalized job recommendations by uploading your CV in PDF or DOCX format.</p>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="p-8">
+                <form method="post" enctype="multipart/form-data" id="cv-upload-form" class="space-y-6" action="{% url 'users:process_analysis_ajax' %}">
+                    {% csrf_token %}
+                    
+                    <div id="drop-area" class="browse-btn border-2 border-dashed border-gray-300 rounded-xl p-12 text-center transition hover:border-indigo-500">
+                        <input type="file" id="fileElem" title="Upload CV" placeholder="Upload CV" name="cv_file" accept=".pdf,.docx,.doc" class="hidden">
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">Drag & drop your CV here</h3>
+                        <button type="button" id="browse-btn" class="hidden hover:bg-indigo-700 text-white font-medium py-2 px-6 rounded-lg transition">
+                            Browse Files
+                        </button>
+                        <p class="text-xs text-gray-500 mt-4">Supports: PDF, DOCX (Max: 5MB)</p>
+                    </div>
+
+                    <div id="file-info" class="hidden mt-6 p-4 bg-gray-50 rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fas fa-file-alt text-indigo-500 text-2xl mr-3"></i>
+                            <div class="flex-1 min-w-0">
+                                <p id="file-name" class="text-sm font-medium text-gray-900 truncate">filename.pdf</p>
+                                <p id="file-size" class="text-xs text-gray-500">2.4 MB</p>
+                            </div>
+                            <button type="button" id="remove-file" class="text-gray-400 hover:text-red-500">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="pdf-preview" class="mt-4 hidden">
+                        <h4 class="text-sm font-medium text-gray-700 mb-2">Preview:</h4>
+                        <iframe id="pdf-frame" class="w-full h-96 border border-gray-300 rounded-lg"></iframe>
+                    </div>
+
+                    <div class="mt-8">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Pilih Posisi<span class="text-red-500">*</span></h3>
+                        
+                        {% if job_obj %}
+                            <div class="space-y-2">
+                                <label class="block text-sm font-medium text-gray-700">Perusahaan dan Posisi <span class="text-red-500">*</span></label>
+                                <div class="px-4 py-3 bg-gray-100 border border-gray-200 rounded-lg">
+                                    <p class="text-gray-800 font-medium">{{ job_obj.company.company_name }} - {{ job_obj.title }}</p>
+                                </div>
+                                {{ form.job_requirement.as_hidden }}
+                            </div>
+                        {% else %}
+                            <div class="space-y-2">
+                                {{ form.job_requirement }}
+                                {% for error in form.job_requirement.errors %}<p class="text-red-500 text-xs mt-1">{{ error }}</p>{% endfor %}
+                                <p class="text-sm text-gray-500 mt-1">Pilih perusahaan dan posisi yang Anda inginkan. CV Anda akan langsung terkirim ke perusahaan tersebut.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mt-10 flex justify-end space-x-4">
+                        <a href="{% url 'users:dashboard' %}" class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            Cancel
+                        </a>
+                        <button type="submit" id="analyze-btn" class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition disabled:opacity-50" disabled>
+                            Analyze CV
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="mt-12 bg-indigo-50 rounded-xl p-6">
+            <h3 class="text-lg font-medium text-indigo-800 mb-3">Tips for best results:</h3>
+            <ul class="space-y-2 text-sm text-indigo-700">
+                <li class="flex items-start">
+                    <i class="fas fa-check-circle text-indigo-500 mt-0.5 mr-2"></i>
+                    <span>Make sure your CV is up-to-date with your latest experience</span>
+                </li>
+                <li class="flex items-start">
+                    <i class="fas fa-check-circle text-indigo-500 mt-0.5 mr-2"></i>
+                    <span>Include relevant keywords from job descriptions</span>
+                </li>
+                <li class="flex items-start">
+                    <i class="fas fa-check-circle text-indigo-500 mt-0.5 mr-2"></i>
+                    <span>Keep the file size under 5MB for faster processing</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+    #drop-area.highlight { border-color: #6366f1; background-color: #eef2ff; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('cv-upload-form');
+    const dropArea = document.getElementById('drop-area');
+    const fileInput = document.getElementById('fileElem');
+    const browseBtn = document.getElementById('browse-btn');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const removeFileBtn = document.getElementById('remove-file');
+    const fileInfo = document.getElementById('file-info');
+    const fileNameElem = document.getElementById('file-name');
+    const fileSizeElem = document.getElementById('file-size');
+    const pdfPreview = document.getElementById('pdf-preview');
+    const pdfFrame = document.getElementById('pdf-frame');
+    const loadingScreen = document.getElementById('loading-screen');
+    const loadingSteps = document.getElementById('loading-steps');
+    const step1 = document.getElementById('step-1');
+    const step2 = document.getElementById('step-2');
+    const step3 = document.getElementById('step-3');
+    const step4 = document.getElementById('step-4');
+    const jobSelect = document.getElementById('job-requirement-select');
+
+    function checkFormValidity() {
+        const fileIsSelected = fileInput.files.length > 0;
+        const jobElement = form.elements['job_requirement'];
+        const jobIsSelected = jobElement && jobElement.value !== '';
+        analyzeBtn.disabled = !(fileIsSelected && jobIsSelected);
+    }
+
+    function handleFileSelection(files) {
+        if (files.length === 0) return;
+        const file = files[0];
+        const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'];
+        if (!validTypes.includes(file.type)) {
+            alert('Format file tidak didukung (hanya PDF, DOC, DOCX).');
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Ukuran file terlalu besar (maksimum 5MB).');
+            return;
+        }
+
+        fileInput.files = files;
+        fileNameElem.textContent = file.name;
+        fileSizeElem.textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+        fileInfo.classList.remove('hidden');
+
+        if (file.type === 'application/pdf') {
+            const reader = new FileReader();
+            reader.onload = (e) => { pdfFrame.src = e.target.result; };
+            reader.readAsDataURL(file);
+            pdfPreview.classList.remove('hidden');
+        } else {
+            pdfPreview.classList.add('hidden');
+        }
+        checkFormValidity();
+    }
+
+    function resetFileInput() {
+        fileInput.value = '';
+        fileInfo.classList.add('hidden');
+        pdfPreview.classList.add('hidden');
+        checkFormValidity();
+    }
+
+    dropArea.addEventListener('click', () => browseBtn.click());
+    browseBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => handleFileSelection(fileInput.files));
+    removeFileBtn.addEventListener('click', resetFileInput);
+    if(jobSelect) jobSelect.addEventListener('change', checkFormValidity);
+    
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropArea.addEventListener(eventName, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (eventName === 'dragenter' || eventName === 'dragover') dropArea.classList.add('highlight');
+            else dropArea.classList.remove('highlight');
+        }, false);
+    });
+    dropArea.addEventListener('drop', e => handleFileSelection(e.dataTransfer.files), false);
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        if (analyzeBtn.disabled) return;
+        
+        loadingScreen.classList.remove('hidden');
+        loadingScreen.classList.add('flex');
+        
+        let percent = 0;
+        const interval = setInterval(() => {
+            percent += Math.floor(Math.random() * 5) + 1;
+            if (percent >= 99) {
+                clearInterval(interval);
+                percent = 99;
+            }
+            // loadingPercent.textContent = `${percent}%`;
+            if (percent < 20) {
+                step1.classList.remove('hidden');
+                step2.classList.add('hidden');
+                step3.classList.add('hidden');
+                step4.classList.add('hidden');
+            } else if (percent < 40) {
+                step1.classList.remove('hidden');
+                step2.classList.remove('hidden');
+                step3.classList.add('hidden');
+                step4.classList.add('hidden');
+            } else if (percent < 60) {
+                step1.classList.remove('hidden');
+                step2.classList.remove('hidden');
+                step3.classList.remove('hidden');
+                step4.classList.add('hidden');
+            } else if (percent < 80) {
+                step1.classList.remove('hidden');
+                step2.classList.remove('hidden');
+                step3.classList.remove('hidden');
+                step4.classList.remove('hidden');
+            }
+        }, 500);
+
+        const formData = new FormData(form);
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken'),
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            clearInterval(interval);
+            // loadingPercent.textContent = `100%`;
+            if (data.success) {
+                window.location.href = data.redirect_url;
+            } else {
+                alert('Analisis gagal: ' + (data.error || 'Terjadi kesalahan tidak diketahui. Silakan coba lagi.'));
+                window.location.href = data.redirect_url;
+            }
+        })
+        .catch(error => {
+            clearInterval(interval);
+            loadingScreen.classList.add('hidden');
+            alert('Gagal menghubungi server. Periksa koneksi internet Anda dan coba lagi.');
+            console.error('Error:', error);
+        });
+    });
+
+    checkFormValidity();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+<!--users/templates/users/hasil_analisis_gagal.html-->
+{% extends 'users/base_users.html' %}
+{% load static %}
+
+{% block title %}Analisis CV Gagal{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-2xl mx-auto">
+        <div class="bg-white rounded-lg shadow-lg p-8 text-center">
+            <div class="text-red-500 mb-6">
+                <svg class="w-20 h-20 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+            </div>
+            
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Analisis CV Gagal</h1>
+            <p class="text-gray-600 mb-8">
+                Maaf, terjadi kesalahan saat menganalisis CV Anda. Hal ini bisa disebabkan oleh:
+            </p>
+            
+            <div class="text-left bg-gray-50 rounded-lg p-6 mb-8">
+                <ul class="space-y-2 text-gray-700">
+                    <li class="flex items-start">
+                        <span class="text-red-500 mr-2">•</span>
+                        File yang diupload bukan CV atau resume
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-red-500 mr-2">•</span>
+                        Format file tidak didukung atau rusak
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-red-500 mr-2">•</span>
+                        Koneksi internet tidak stabil
+                    </li>
+                    <li class="flex items-start">
+                        <span class="text-red-500 mr-2">•</span>
+                        Sistem sedang mengalami gangguan sementara
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="space-y-4">
+                <a href="{% url 'users:dashboard' %}" 
+                   class="block w-full bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    Kembali ke Dashboard
+                </a>
+                
+                <p class="text-sm text-gray-500">
+                    Jika masalah terus berlanjut, silakan hubungi tim support kami.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

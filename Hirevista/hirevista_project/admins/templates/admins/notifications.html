@@ -1,0 +1,91 @@
+<!--admins/templates/admins/notifications.html-->
+{% extends 'base_admins.html' %}
+{% block title %}Notifikasi - Hire Vista{% endblock %}
+{% block content %}
+<div class="container mx-auto py-8 px-4">
+    <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Notifikasi</h2>
+        <div class="flex space-x-2">
+            <button onclick="markAllRead()" class="px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 rounded-md">
+                Tandai Semua Sudah Dibaca
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        {% if notifications %}
+            <ul class="divide-y divide-gray-200">
+                {% for notification in notifications %}
+                <li class="{% if not notification.is_read %}bg-blue-50{% endif %} hover:bg-gray-50">
+                    <a href="#" class="block px-6 py-4" onclick="markAsRead('{{ notification.id }}')">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 mt-1">
+                                {% if notification.notification_type == 'cv_uploaded' %}
+                                <i class='bx bx-upload text-blue-500 text-xl'></i>
+                                {% elif notification.notification_type == 'cv_processed' %}
+                                <i class='bx bx-check-circle text-green-500 text-xl'></i>
+                                {% else %}
+                                <i class='bx bx-bell text-gray-500 text-xl'></i>
+                                {% endif %}
+                            </div>
+                            <div class="ml-4 flex-1">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-sm font-medium text-gray-900">
+                                        {{ notification.title }}
+                                    </p>
+                                    <p class="text-xs text-gray-500">
+                                        {{ notification.created_at|timesince }} yang lalu
+                                    </p>
+                                </div>
+                                <p class="text-sm text-gray-600 mt-1">
+                                    {{ notification.message }}
+                                </p>
+                            </div>
+                        </div>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="px-6 py-12 text-center">
+                <i class='bx bx-bell-off text-4xl text-gray-400 mb-2'></i>
+                <p class="text-gray-500">Tidak ada notifikasi</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function markAsRead(notificationId) {
+    fetch(`/admins/notifications/${notificationId}/mark-read/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+    }).then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            window.location.reload();
+        }
+    });
+}
+
+function markAllRead() {
+    fetch('/admins/notifications/mark-all-read/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+    }).then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            window.location.reload();
+        }
+    });
+}
+</script>
+{% endblock %}

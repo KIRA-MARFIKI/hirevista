@@ -1,0 +1,241 @@
+<!--admins/templates/admins/edit_profile.html-->
+{% extends 'base_admins.html' %}
+{% load static %}
+{% block title %}Edit Profil – Hi!reVista{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-4">
+    <h1 class="text-2xl font-bold text-gray-800 mb-6">Edit Profil</h1>
+
+    <div class="bg-white rounded-xl shadow-sm p-6" x-data="{ activeTab: 'profile' }">
+        <div class="flex border-b border-gray-200 mb-6">
+            <button @click="activeTab = 'profile'"
+                    :class="{ 'border-b-2 border-indigo-600 text-indigo-600': activeTab === 'profile', 'text-gray-500 hover:text-gray-700': activeTab !== 'profile' }"
+                    class="py-2 px-4 text-sm font-medium focus:outline-none">
+                Profil Pengguna
+            </button>
+            <button @click="activeTab = 'company'"
+                    :class="{ 'border-b-2 border-indigo-600 text-indigo-600': activeTab === 'company', 'text-gray-500 hover:text-gray-700': activeTab !== 'company' }"
+                    class="py-2 px-4 text-sm font-medium focus:outline-none">
+                Profil Perusahaan
+            </button>
+        </div>
+
+        <form method="post" action="" onsubmit="return validateProfileForm(event)" x-ref="profileForm">
+            {% csrf_token %}
+
+            <div x-show="activeTab === 'profile'" x-transition>
+                <div class="space-y-6">
+                    <!-- Username -->
+                    <div>
+                        <label for="full_name" class="block mb-2 font-medium text-gray-700">Username <span class="text-red-500">*</span></label>
+                        <input type="text" id="full_name" name="full_name" value="{{ user.full_name }}" required
+                            class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                    </div>
+
+                    <!-- Email -->
+                    <div>
+                        <label for="email" class="block mb-2 font-medium text-gray-700">Email <span class="text-red-500">*</span></label>
+                        <input type="email" id="email" name="email" value="{{ user.email }}" required
+                            class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="password" class="block mb-2 font-medium text-gray-700">Password Baru (opsional)</label>
+                        <input type="password" id="password" name="password" placeholder="Biarkan kosong jika tidak ingin mengganti"
+                            class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row justify-end gap-4 mt-8 pt-6 border-t border-gray-200">
+                    <button type="submit"
+                            class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </div>
+
+            
+            <div x-show="activeTab === 'company'" x-transition>
+                <div class="space-y-6">
+                    <!-- Company Name -->
+                    <div>
+                        {{ company_core_form.company_name.label_tag }}
+                        {{ company_core_form.company_name }}
+                        {% if company_core_form.company_name.errors %}
+                            <p class="text-red-600 text-sm">{{ company_core_form.company_name.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <!-- Description -->
+                    <div>
+                        {{ company_core_form.description.label_tag }}
+                        {{ company_core_form.description }}
+                        {% if company_core_form.description.errors %}
+                            <p class="text-red-600 text-sm">{{ company_core_form.description.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label for="website_url" class="block mb-2 font-medium text-gray-700">Situs Web Perusahaan</label>
+                        {{ company_contact_form.website_url }}
+                        {% if company_contact_form.website_url.errors %}
+                            <p class="text-red-600 text-sm">{{ company_contact_form.website_url.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div>
+                        {{ company_contact_form.contact_phone.label_tag }}
+                        {{ company_contact_form.contact_phone }}
+                        {% if company_contact_form.contact_phone.errors %}
+                            <p class="text-red-600 text-sm">{{ company_contact_form.contact_phone.errors.0 }}</p>
+                        {% endif %}
+                        {% if company.contact_info and company.contact_info.contact_phone %}
+                            <div class="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                                <p class="text-sm text-green-700">
+                                    <i class="bx bx-phone mr-1"></i>
+                                    Telepon Tersimpan: <a href="tel:{{ company.contact_info.contact_phone|cut:' '|cut:'('|cut:')'|cut:'-' }}" class="text-indigo-600 hover:underline">{{ company.contact_info.contact_phone }}</a>
+                                </p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {{ company_contact_form.whatsapp_number.label_tag }}
+                        {{ company_contact_form.whatsapp_number }}
+                        {% if company_contact_form.whatsapp_number.errors %}
+                            <p class="text-red-600 text-sm">{{ company_contact_form.whatsapp_number.errors.0 }}</p>
+                        {% endif %}
+                        {% if company.contact_info and company.contact_info.whatsapp_number %}
+                            <div class="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                                <p class="text-sm text-green-700">
+                                    <i class="bx bxl-whatsapp mr-1"></i>
+                                    WhatsApp Tersimpan: <a href="https://wa.me/{{ company.contact_info.whatsapp_number|cut:' '|cut:'('|cut:')'|cut:'-'|cut:'+' }}" target="_blank" class="text-indigo-600 hover:underline">{{ company.contact_info.whatsapp_number }}</a>
+                                </p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div>
+                        <label for="{{ company_core_form.address.id_for_label }}" class="block mb-2 font-medium text-gray-700">Alamat Perusahaan</label>
+                        {{ company_core_form.address }}
+                        {% if company.address %}
+                        <div class="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                            <p class="text-sm text-green-700">
+                                <i class="bx bx-map mr-1"></i>
+                                Alamat Tersimpan:
+                            </p>
+                            <p class="text-sm text-gray-700 mt-1 whitespace-pre-line">{{ company.address }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-end gap-4 mt-8 pt-6 border-t border-gray-200">
+                        <button type="submit"
+                                class="px-6 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                            Simpan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function validateProfileForm(event) {
+    // Validasi untuk tab yang sedang aktif
+    const activeTab = document.querySelector('[x-data]').__alpine.$data.activeTab;
+    let isValid = true;
+    let firstInvalidInput = null;
+
+    if (activeTab === 'profile') {
+        const fullNameInput = document.getElementById('{{ user_form.full_name.id_for_label }}');
+        const emailInput = document.getElementById('{{ user_form.email.id_for_label }}');
+        
+        // Clear previous errors
+        document.querySelectorAll('.error-message').forEach(el => el.remove());
+        document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
+
+        if (!fullNameInput.value.trim()) {
+            isValid = false;
+            fullNameInput.classList.add('border-red-500');
+            const errorMsg = document.createElement('p');
+            errorMsg.className = 'mt-1 text-sm text-red-500 error-message';
+            errorMsg.textContent = 'Nama Lengkap wajib diisi.';
+            fullNameInput.parentNode.insertBefore(errorMsg, fullNameInput.nextSibling);
+            if (!firstInvalidInput) firstInvalidInput = fullNameInput;
+        }
+
+        if (!emailInput.value.trim()) {
+            isValid = false;
+            emailInput.classList.add('border-red-500');
+            const errorMsg = document.createElement('p');
+            errorMsg.className = 'mt-1 text-sm text-red-500 error-message';
+            errorMsg.textContent = 'Email wajib diisi.';
+            emailInput.parentNode.insertBefore(errorMsg, emailInput.nextSibling);
+            if (!firstInvalidInput) firstInvalidInput = emailInput;
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value)) { // Basic email regex
+            isValid = false;
+            emailInput.classList.add('border-red-500');
+            const errorMsg = document.createElement('p');
+            errorMsg.className = 'mt-1 text-sm text-red-500 error-message';
+            errorMsg.textContent = 'Format email tidak valid.';
+            emailInput.parentNode.insertBefore(errorMsg, emailInput.nextSibling);
+            if (!firstInvalidInput) firstInvalidInput = emailInput;
+        }
+
+    } else if (activeTab === 'company') {
+        // Only validate if company form exists (user is company admin)
+        const companyFormExists = document.querySelector('[name="{{ company_form.company_name.name }}"]');
+        if (companyFormExists) {
+            // Clear previous errors for company tab
+            document.querySelectorAll('#company-tab-content .error-message').forEach(el => el.remove());
+            document.querySelectorAll('#company-tab-content .border-red-500').forEach(el => el.classList.remove('border-red-500'));
+
+            // Example validation for company_name if it's required (Django form handles this too)
+            const companyNameInput = document.getElementById('{{ company_form.company_name.id_for_label }}');
+            if (companyNameInput && !companyNameInput.value.trim()) {
+                isValid = false;
+                companyNameInput.classList.add('border-red-500');
+                const errorMsg = document.createElement('p');
+                errorMsg.className = 'mt-1 text-sm text-red-500 error-message';
+                errorMsg.textContent = 'Nama Perusahaan wajib diisi.';
+                companyNameInput.parentNode.insertBefore(errorMsg, companyNameInput.nextSibling);
+                if (!firstInvalidInput) firstInvalidInput = companyNameInput;
+            }
+
+            const websiteUrlInput = document.getElementById('{{ company_form.website_url.id_for_label }}');
+            if (websiteUrlInput && websiteUrlInput.value.trim() && !/^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/.test(websiteUrlInput.value)) {
+                isValid = false;
+                websiteUrlInput.classList.add('border-red-500');
+                const errorMsg = document.createElement('p');
+                errorMsg.className = 'mt-1 text-sm text-red-500 error-message';
+                errorMsg.textContent = 'Format URL tidak valid.';
+                websiteUrlInput.parentNode.insertBefore(errorMsg, websiteUrlInput.nextSibling);
+                if (!firstInvalidInput) firstInvalidInput = websiteUrlInput;
+            }
+            // Tambahkan validasi lain untuk field perusahaan jika diperlukan (misal: format nomor telepon)
+        }
+    }
+
+    if (!isValid) {
+        event.preventDefault(); // Prevent form submission if not valid
+        if (firstInvalidInput) {
+            firstInvalidInput.focus(); // Focus on the first invalid input
+        }
+    }
+    return isValid;
+}
+
+// Add event listeners for instant validation feedback on input
+document.addEventListener('DOMContentLoaded', function() {
+    const inputsToValidate = document.querySelectorAll('#profile-tab-content input, #company-tab-content input, #company-tab-content textarea');
+    inputsToValidate.forEach(input => {
+        input.addEventListener('input', function() {
+            // Clear previous specific error message
+            const existingError = this.nextElementSibling;
+            if (existingError && existingError.classList.contains('error-message')) {
+                existingError.remove();
+            }
+            this.classList.remove('border-red-500');
+        });
+    });
+});
+</script>
+{% endblock %}
