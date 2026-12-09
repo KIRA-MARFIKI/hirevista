@@ -1,7 +1,7 @@
 # accounts/forms.py
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
-from .models import CustomUser, Role, Gender
+from .models import Company, CustomUser, Role, Gender
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.forms import AuthenticationForm
 from datetime import date
@@ -105,6 +105,12 @@ class AdminRegistrationForm(UserCreationForm):
                 user.company = company
                 user.save()
         return user
+
+    def clean_company_name(self):
+        company_name = (self.cleaned_data.get('company_name') or '').strip()
+        if company_name and Company.objects.filter(company_name__iexact=company_name).exists():
+            raise forms.ValidationError(_('Nama perusahaan sudah terdaftar.'))
+        return company_name
 
     def clean_email(self):
         email = self.cleaned_data['email']

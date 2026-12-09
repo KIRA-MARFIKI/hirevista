@@ -266,9 +266,15 @@ def uploadcv(request):
                     messages.error(request, error_message)
                     return redirect('users:dashboard')
             
-            # Arahkan ke proses analisis melalui AJAX endpoint
-            messages.info(request, 'Sedang memproses CV Anda...')
-            return redirect('users:process_analysis_ajax')
+            # Non-JS POST fallback: hindari redirect GET ke endpoint @require_POST (HTTP 405)
+            messages.info(
+                request,
+                'Silakan aktifkan JavaScript dan gunakan tombol Analisis pada halaman unggah CV untuk memproses CV Anda.',
+            )
+            target_url = reverse('users:uploadcv')
+            if cv_upload.job_requirement_id:
+                target_url += f'?job_id={cv_upload.job_requirement_id}'
+            return redirect(target_url)
         else:
             messages.error(request, 'Form tidak valid. Pastikan semua field terisi dengan benar.')
     else:
@@ -288,7 +294,7 @@ def process_analysis_ajax(request):
         return JsonResponse({
             'success': False, 
             'error': 'Form tidak valid. Pastikan semua field terisi dan format file benar.', 
-            'redirect_url': reverse('users:uploadcv_page')
+            'redirect_url': reverse('users:uploadcv')
         }, status=400)
 
     try:
@@ -302,7 +308,7 @@ def process_analysis_ajax(request):
             return JsonResponse({
                 'success': False, 
                 'error': error_message, 
-                'redirect_url': reverse('users:uploadcv_page') + f'?job_id={job_obj.id}'
+                'redirect_url': reverse('users:uploadcv') + f'?job_id={job_obj.id}'
             }, status=400)
         
         # Verifikasi apakah file yang diupload adalah CV sebelum menyimpan ke database
@@ -526,16 +532,27 @@ def hasil_analisis_detail(request, upload_id):
                     if clean_line:
                         suggestions.append(clean_line)
     
-    # Prepare company information
+    # Prepare company information using actual CompanyContactInfo fields
+    company_email = None
+    if cv_upload.job_requirement and cv_upload.job_requirement.company:
+        company_email = (
+            CustomUser.objects.filter(
+                company=cv_upload.job_requirement.company,
+                role=Role.COMPANY_ADMIN,
+            )
+            .values_list('email', flat=True)
+            .first()
+        )
+
     if company_contact:
-        if hasattr(company_contact, 'website') and company_contact.website:
-            company_informations.append(f"Website: {company_contact.website}")
-        if hasattr(company_contact, 'email') and company_contact.email:
-            company_informations.append(f"Email: {company_contact.email}")
-        if hasattr(company_contact, 'phone') and company_contact.phone:
-            company_informations.append(f"Telepon: {company_contact.phone}")
-        if hasattr(company_contact, 'whatsapp') and company_contact.whatsapp:
-            company_informations.append(f"WhatsApp: {company_contact.whatsapp}")
+        if company_contact.website_url:
+            company_informations.append(f"Website: {company_contact.website_url}")
+        if company_email:
+            company_informations.append(f"Email: {company_email}")
+        if company_contact.contact_phone:
+            company_informations.append(f"Telepon: {company_contact.contact_phone}")
+        if company_contact.whatsapp_number:
+            company_informations.append(f"WhatsApp: {company_contact.whatsapp_number}")
     
     if cv_upload.job_requirement and cv_upload.job_requirement.company:
         company_informations.append(f"Perusahaan: {cv_upload.job_requirement.company.company_name}")
@@ -546,6 +563,7 @@ def hasil_analisis_detail(request, upload_id):
         'cv_upload': cv_upload,
         'analysis': analysis,
         'company_contact': company_contact,
+        'company_email': company_email,
         'best_position': best_position,
         'alternative_positions': alternative_positions,
         'comments': comments,
@@ -696,23 +714,47 @@ def submit_feedback(request):
 
 @login_required
 def change_password(request):
-    """Change user password"""
+    """Change user password (supports AJAX JSON responses and standard redirects)."""
+    is_ajax = (
+        request.headers.get('x-requested-with') == 'XMLHttpRequest'
+        or 'application/json' in request.headers.get('accept', '')
+    )
+
     if request.method == 'POST':
         form = PasswordChangeForm(request.user, request.POST)
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)  # Important!
-            messages.success(request, 'Password Anda berhasil diubah!')
+            success_msg = 'Password Anda berhasil diubah!'
+            if is_ajax:
+                return JsonResponse({'success': True, 'message': success_msg})
+            messages.success(request, success_msg)
             return redirect('users:dashboard')
         else:
-            messages.error(request, 'Silakan perbaiki kesalahan di bawah ini.')
-    else:
-        form = PasswordChangeForm(request.user)
-    
-    context = {
-        'form': form,
-    }
-    return render(request, 'users/change_password.html', context)
+            first_error = 'Silakan perbaiki kesalahan pada form password.'
+            for field_errors in form.errors.values():
+                if field_errors:
+                    first_error = str(field_errors[0])
+                    break
+            if is_ajax:
+                return JsonResponse(
+                    {
+                        'success': False,
+                        'message': first_error,
+                        'error': first_error,
+                        'errors': form.errors.get_json_data(),
+                    },
+                    status=400,
+                )
+            messages.error(request, first_error)
+            return redirect('users:dashboard')
+
+    if is_ajax:
+        return JsonResponse(
+            {'success': False, 'message': 'Method not allowed', 'error': 'Method not allowed'},
+            status=405,
+        )
+    return redirect('users:dashboard')
 
 @login_required
 @require_POST
@@ -771,22 +813,34 @@ def api_jobs_list(request):
     
     try:
         # Ambil semua job posting yang aktif
-        jobs = JobPosting.objects.filter(is_active=True).order_by('-created_at')
+        jobs = JobPosting.objects.filter(is_active=True).select_related('company').order_by('-created_at')
         
         # Serialize data untuk JSON response
         jobs_data = []
         for job in jobs:
+            salary_range = (
+                f"Rp {job.salary:,} / {job.get_salary_type_display()}"
+                if job.salary is not None
+                else "Negosiasi"
+            )
+            company_logo_attr = getattr(job.company, 'logo', None)
+            company_logo_url = company_logo_attr.url if company_logo_attr else None
             jobs_data.append({
                 'id': job.id,
                 'title': job.title,
+                'company': job.company.company_name,
                 'company_name': job.company.company_name,
                 'location': job.location,
                 'description': job.description[:200] + '...' if len(job.description) > 200 else job.description,
+                'experience_level': job.get_experience_level_display(),
+                'job_type': job.get_job_type_display(),
+                'gender': job.gender,
                 'gender_requirement': job.gender,
                 'age_requirement': job.age_requirement,
-                'salary_range': job.salary_range,
+                'salary': job.salary,
+                'salary_range': salary_range,
                 'created_at': job.created_at.strftime('%d %B %Y'),
-                'company_logo': job.company.logo.url if job.company.logo else None,
+                'company_logo': company_logo_url,
             })
         
         return JsonResponse({

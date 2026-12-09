@@ -380,8 +380,9 @@ function goToSettings() {
 
 async function loadJobs() {
     try {
-        const response = await fetch('/api/jobs/');
-        const jobs = await response.json();
+        const response = await fetch('/users/api/jobs/');
+        const payload = await response.json();
+        const jobs = Array.isArray(payload) ? payload : (payload.jobs || []);
         const jobList = document.getElementById('jobList');
         
         if (jobs.length === 0) {
@@ -440,7 +441,7 @@ function selectJob(jobId, jobTitle, companyName) {
 
 async function validateJobRequirements(jobId, jobTitle, companyName) {
     try {
-        const response = await fetch(`/api/validate-job/${jobId}/`);
+        const response = await fetch(`/users/api/validate-job/${jobId}/`);
         const data = await response.json();
         
         if (data.valid) {
@@ -459,7 +460,7 @@ async function validateJobRequirements(jobId, jobTitle, companyName) {
 
 async function validateGeneralRequirements() {
     try {
-        const response = await fetch('/api/validate-profile/');
+        const response = await fetch('/users/api/validate-profile/');
         const data = await response.json();
         
         if (data.valid) {

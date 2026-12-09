@@ -370,27 +370,23 @@
                 xhr.open('POST', '/users/change-password/', true); // Pastikan URL ini benar
                 xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
                 
-                const csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
+                const csrfTokenElement = this.querySelector('[name=csrfmiddlewaretoken]') || document.querySelector('[name=csrfmiddlewaretoken]');
                 if (csrfTokenElement) {
                     const csrftoken = csrfTokenElement.value;
                     xhr.setRequestHeader('X-CSRFToken', csrftoken);
                 }
 
                 xhr.onload = function() {
-                    if (xhr.status === 200) {
-                        try {
-                            const response = JSON.parse(xhr.responseText);
-                            if (response.success) {
-                                alert('Password berhasil diubah!');
-                                passwordChangeForm.reset();
-                            } else {
-                                alert('Gagal mengubah password: ' + (response.error || 'Terjadi kesalahan.'));
-                            }
-                        } catch (e) {
-                            alert('Terjadi kesalahan saat memproses respons server.');
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        if (xhr.status === 200 && response.success) {
+                            alert(response.message || 'Password berhasil diubah!');
+                            passwordChangeForm.reset();
+                        } else {
+                            alert('Gagal mengubah password: ' + (response.message || response.error || 'Terjadi kesalahan.'));
                         }
-                    } else {
-                        alert('Terjadi kesalahan server saat mengubah password.');
+                    } catch (e) {
+                        alert('Terjadi kesalahan saat memproses respons server.');
                     }
                 };
                 

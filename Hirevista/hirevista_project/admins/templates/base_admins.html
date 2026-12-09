@@ -64,7 +64,7 @@
     
     {% block extra_css %}{% endblock %}
 </head>
-<body class="bg-gray-50 h-full" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileSidebarOpen: false, showFeedbackModal: false }">
+<body class="bg-gray-50 h-full" x-data="{ sidebarOpen: window.innerWidth >= 1024, mobileSidebarOpen: false, showFeedbackModal: false }" @close-feedback-modal.window="showFeedbackModal = false">
     
     <div class="flex h-full">
         <div x-show="mobileSidebarOpen" 
@@ -428,7 +428,7 @@
                             adminCurrentRating = 0;
                             updateAdminStarDisplay(adminCurrentRating);
                             toggleAdminSubmitButton();
-                            document.querySelector('[x-data]').__x.$data.showFeedbackModal = false;
+                            window.dispatchEvent(new CustomEvent('close-feedback-modal'));
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Berhasil!',

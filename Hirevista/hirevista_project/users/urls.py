@@ -7,7 +7,6 @@ urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('dashboard/', views.dashboard, name='dashboard_alt'),  # Tambahan untuk /users/dashboard/
     path('uploadcv/', views.uploadcv, name='uploadcv'),
-    path('uploadcv/', views.uploadcv, name='uploadcv_page'),  # Alias untuk kompatibilitas
     path('hasil-analisis/', views.hasil_analisis, name='hasil_analisis'),
     path('hasil-analisis/<int:upload_id>/', views.hasil_analisis_detail, name='hasil_analisis_detail'),
     path('change-password/', views.change_password, name='change_password'),

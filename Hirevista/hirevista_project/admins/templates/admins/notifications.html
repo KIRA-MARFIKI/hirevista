@@ -17,7 +17,7 @@
             <ul class="divide-y divide-gray-200">
                 {% for notification in notifications %}
                 <li class="{% if not notification.is_read %}bg-blue-50{% endif %} hover:bg-gray-50">
-                    <a href="#" class="block px-6 py-4" onclick="markAsRead('{{ notification.id }}')">
+                    <a href="#" class="block px-6 py-4" onclick="event.preventDefault(); markAsRead('{{ notification.id }}')">
                         <div class="flex items-start">
                             <div class="flex-shrink-0 mt-1">
                                 {% if notification.notification_type == 'cv_uploaded' %}
@@ -57,7 +57,7 @@
 
 <script>
 function markAsRead(notificationId) {
-    fetch(`/admins/notifications/${notificationId}/mark-read/`, {
+    fetch(`/admin-panel/notifications/mark-read/${notificationId}/`, {
         method: 'POST',
         headers: {
             'X-CSRFToken': '{{ csrf_token }}',
@@ -73,7 +73,7 @@ function markAsRead(notificationId) {
 }
 
 function markAllRead() {
-    fetch('/admins/notifications/mark-all-read/', {
+    fetch('/admin-panel/notifications/mark-all-read/', {
         method: 'POST',
         headers: {
             'X-CSRFToken': '{{ csrf_token }}',

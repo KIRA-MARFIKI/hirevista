@@ -1,0 +1,80 @@
+<!-- admins/templates/admins/admins_users_detail.html -->
+{% extends 'base_admins.html' %}
+{% block title %}{{ title|default:"Detail Pengguna" }} – Hi!reVista{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ selected_user.full_name|default:selected_user.email }}</h1>
+            <p class="text-sm text-gray-500">{{ selected_user.email }} &middot; {{ selected_user.get_role_display }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if user_cvs %}
+            <a href="{% url 'admins:download_cv' selected_user.id %}" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+                <i class='bx bx-download mr-2'></i> Unduh CV Terbaru
+            </a>
+            {% endif %}
+            <a href="{% url 'admins:admin_user_list' %}" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors">
+                <i class='bx bx-arrow-back mr-2'></i> Kembali
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl shadow-sm p-6 space-y-3">
+            <h2 class="text-lg font-semibold text-gray-800 border-b pb-2">Informasi Pengguna</h2>
+            <div class="text-sm">
+                <p class="text-gray-500">Nama Lengkap</p>
+                <p class="font-medium text-gray-800">{{ selected_user.full_name|default:"-" }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Email</p>
+                <p class="font-medium text-gray-800">{{ selected_user.email }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Jenis Kelamin</p>
+                <p class="font-medium text-gray-800">{{ selected_user.get_gender_display|default:"-" }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Tanggal Lahir</p>
+                <p class="font-medium text-gray-800">{{ selected_user.date_of_birth|date:"d M Y"|default:"-" }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Alamat</p>
+                <p class="font-medium text-gray-800">{{ selected_user.address|default:"-" }}</p>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+            <h2 class="text-lg font-semibold text-gray-800 border-b pb-2 mb-4">Riwayat Unggahan CV</h2>
+            {% if user_cvs %}
+            <div class="divide-y divide-gray-100">
+                {% for cv in user_cvs %}
+                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-semibold text-gray-800">
+                            {{ cv.job_requirement.title|default:"Tanpa Posisi" }}
+                        </p>
+                        <p class="text-xs text-gray-500">
+                            Diunggah {{ cv.uploaded_at|date:"d M Y, H:i" }} &middot; Status:
+                            <span class="font-medium">{{ cv.get_status_display }}</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        {% if cv.analysis %}
+                        <a href="{% url 'admins:view_detail' cv.id %}" class="inline-flex items-center px-3 py-1.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100">
+                            <i class='bx bx-show mr-1'></i> Lihat Analisis
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-gray-500 py-6 text-center">Belum ada CV yang diunggah untuk perusahaan ini.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -18,16 +18,22 @@ def save_parsing_result(upload_instance, extracted_text, parsed_data):
     resume_data = parsed_data.copy()
     entries_to_create = {cat: resume_data.pop(cat, []) for cat in entry_categories}
 
-    parsed_resume = ParsedResume.objects.create(
+    parsed_resume, created = ParsedResume.objects.update_or_create(
         upload=upload_instance,
-        full_name=resume_data.get('full_name', 'Nama tidak terdeteksi'),
-        address=resume_data.get('address', 'Alamat tidak terdeteksi'),
-        linkedin=resume_data.get('linkedin', 'URL LinkedIn tidak terdeteksi'), 
-        emails=resume_data.get('email', []),
-        phones=resume_data.get('phone', []),    
-        extracted_text=extracted_text,
-        raw_parsed_data=parsed_data
+        defaults={
+            'role': upload_instance.role or ParsedResume.ProcessingRole.ADMIN,
+            'full_name': resume_data.get('full_name', 'Nama tidak terdeteksi'),
+            'address': resume_data.get('address', 'Alamat tidak terdeteksi'),
+            'linkedin': resume_data.get('linkedin', None) or None,
+            'emails': resume_data.get('email', []),
+            'phones': resume_data.get('phone', []),
+            'extracted_text': extracted_text,
+            'raw_parsed_data': parsed_data,
+        },
     )
+
+    if not created:
+        ResumeEntry.objects.filter(resume=parsed_resume).delete()
 
     entry_objects = [
         ResumeEntry(resume=parsed_resume, category=cat, content=str(item))
@@ -66,7 +72,9 @@ def process_cv_task(upload_id):
         # 2. Classifier
         logger.info(f"DEBUG: Memulai klasifikasi CV untuk CV #{upload_id}")
         if not predict.Predict.predict(extracted_text):
-            raise ValueError("File yang diunggah terdeteksi bukan CV.")
+            upload_instance.status = CVUpload.Status.REJECTED
+            logger.warning(f"DEBUG: CV #{upload_id} ditolak - bukan CV.")
+            return
         logger.info(f"DEBUG: Klasifikasi berhasil untuk CV #{upload_id}")
 
         # 3. NLP Parser

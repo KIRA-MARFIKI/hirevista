@@ -42,7 +42,9 @@ class users_UploadedCV(models.Model):
         verbose_name='Status Lamaran'
     )
     def __str__(self):
-        return f"CV {self.user.email if self.user else 'Anon'} untuk {self.job_requirement.title}"
+        user_label = self.user.email if self.user else 'Anon'
+        job_label = self.job_requirement.title if self.job_requirement else 'Tanpa Posisi'
+        return f"CV {user_label} untuk {job_label}"
     class Meta:
         verbose_name = 'Uploaded CV'
         verbose_name_plural = 'Uploaded CVs'

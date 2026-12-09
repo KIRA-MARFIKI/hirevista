@@ -1,0 +1,80 @@
+<!-- admins/templates/admins/job_detail.html -->
+{% extends 'base_admins.html' %}
+{% load humanize %}
+{% block title %}{{ title|default:"Detail Lowongan" }} – Hi!reVista{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ job.title }}</h1>
+            <p class="text-sm text-gray-500">
+                {{ job.company.company_name }}
+                {% if job.department %} &middot; {{ job.department }}{% endif %}
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'admins:job_edit' job.id %}" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
+                <i class='bx bx-edit mr-2'></i> Edit Lowongan
+            </a>
+            <a href="{% url 'admins:jobs_list' %}" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors">
+                <i class='bx bx-arrow-back mr-2'></i> Kembali
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm p-6 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-4 border-b border-gray-100">
+            <div class="text-sm">
+                <p class="text-gray-500">Status</p>
+                <p class="font-semibold text-gray-800">{{ job.status_display }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Tipe Pekerjaan</p>
+                <p class="font-semibold text-gray-800">{{ job.get_job_type_display }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Pengalaman</p>
+                <p class="font-semibold text-gray-800">{{ job.get_experience_level_display }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Gaji</p>
+                <p class="font-semibold text-gray-800">
+                    {% if job.salary %}Rp {{ job.salary|intcomma }} / {{ job.get_salary_type_display }}{% else %}Negosiasi{% endif %}
+                </p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Gender</p>
+                <p class="font-semibold text-gray-800">{{ job.gender }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Pendidikan</p>
+                <p class="font-semibold text-gray-800">{{ job.education_level|default:"-" }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Syarat Umur</p>
+                <p class="font-semibold text-gray-800">{{ job.age_requirement|default:"-" }}</p>
+            </div>
+            <div class="text-sm">
+                <p class="text-gray-500">Batas Kecocokan</p>
+                <p class="font-semibold text-gray-800">{{ job.match_threshold }}%</p>
+            </div>
+        </div>
+
+        <div>
+            <h2 class="text-base font-semibold text-gray-800 mb-2">Lokasi</h2>
+            <p class="text-sm text-gray-700 whitespace-pre-line">{{ job.location }}</p>
+        </div>
+
+        <div>
+            <h2 class="text-base font-semibold text-gray-800 mb-2">Syarat &amp; Kualifikasi</h2>
+            <p class="text-sm text-gray-700 whitespace-pre-line">{{ job.requirements }}</p>
+        </div>
+
+        <div>
+            <h2 class="text-base font-semibold text-gray-800 mb-2">Deskripsi Pekerjaan</h2>
+            <p class="text-sm text-gray-700 whitespace-pre-line">{{ job.description }}</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

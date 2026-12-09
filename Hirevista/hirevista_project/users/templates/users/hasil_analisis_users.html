@@ -176,7 +176,7 @@
         
                     <!-- Kontak Perusahaan -->
                     <div class="space-y-4">
-                        {% if company_contact %}
+                        {% if company_email %}
                         <div class="flex items-start">
                             <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
                                 <i class='bx bx-envelope text-indigo-600 text-xl'></i>
@@ -184,7 +184,7 @@
                             <div class="ml-4">
                                 <h3 class="text-sm font-medium text-gray-900">Email</h3>
                                 <p class="text-sm text-indigo-600 hover:text-indigo-800">
-                                    <a href="mailto:{{ cv_upload.job_requirement.company.email|default:"" }}">{{ cv_upload.job_requirement.company.email|default:"Tidak tersedia" }}</a>
+                                    <a href="mailto:{{ company_email }}">{{ company_email }}</a>
                                 </p>
                             </div>
                         </div>

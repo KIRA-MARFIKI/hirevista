@@ -8,17 +8,16 @@ import argparse
 import concurrent.futures
 import sys
 import tempfile
+import threading
 import traceback
 import random
 import requests
-import google.generativeai as genai
 from pathlib import Path
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Union, Tuple, Literal
 from collections import defaultdict
 from dataclasses import dataclass, field, asdict
 from enum import Enum
-import time
 import spacy
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
@@ -63,35 +62,55 @@ MODEL_PATH = os.path.normpath(os.path.join(BASE_DIR, 'service', 'models', 'outpu
 if os.name == 'nt':  # Windows
     MODEL_PATH = MODEL_PATH.replace('\\', '/')
 
-# Initialize nlp_model as None
-nlp_model = None
+# Lazy thread-safe singleton for spaCy NER model
+_nlp_model: Optional[spacy.language.Language] = None
+_nlp_model_lock = threading.Lock()
+_nlp_model_load_attempted = False
 
-# Load the trained NER model if path exists
-if os.path.exists(MODEL_PATH):
-    try:
-        # Load with custom vocab to avoid warnings
-        nlp_model = spacy.load(MODEL_PATH)
-        logging.info(f"Successfully loaded NER model from {MODEL_PATH}")
-        logging.info(f"Pipeline components: {nlp_model.pipe_names}")
-        logging.info(f"NER model labels: {nlp_model.get_pipe('ner').labels}")
-    except Exception as e:
-        logging.error(f"Failed to load NER model from {MODEL_PATH}: {e}")
-        # Try loading with disabled components
-        try:
-            nlp_model = spacy.load(MODEL_PATH, disable=['tagger', 'parser', 'attribute_ruler', 'lemmatizer'])
-            logging.info("Successfully loaded NER model with disabled components")
-        except Exception as e2:
-            logging.error(f"Also failed to load with disabled components: {e2}")
-else:
-    logging.error(f"Model path does not exist: {MODEL_PATH}")
 
-# Try to import Gemini API
+def get_nlp_model() -> Optional[spacy.language.Language]:
+    """Lazily load and return the singleton spaCy NER model in a thread-safe manner."""
+    global _nlp_model, _nlp_model_load_attempted
+    if _nlp_model is not None or _nlp_model_load_attempted:
+        return _nlp_model
+
+    with _nlp_model_lock:
+        if _nlp_model is not None or _nlp_model_load_attempted:
+            return _nlp_model
+        _nlp_model_load_attempted = True
+
+        if os.path.exists(MODEL_PATH):
+            try:
+                _nlp_model = spacy.load(MODEL_PATH)
+                logger.info(f"Successfully loaded NER model from {MODEL_PATH}")
+                logger.info(f"Pipeline components: {_nlp_model.pipe_names}")
+                if 'ner' in _nlp_model.pipe_names:
+                    logger.info(f"NER model labels: {_nlp_model.get_pipe('ner').labels}")
+            except Exception as e:
+                logger.error(f"Failed to load NER model from {MODEL_PATH}: {e}")
+                try:
+                    _nlp_model = spacy.load(
+                        MODEL_PATH,
+                        disable=['tagger', 'parser', 'attribute_ruler', 'lemmatizer'],
+                    )
+                    logger.info("Successfully loaded NER model with disabled components")
+                except Exception as e2:
+                    logger.error(f"Also failed to load with disabled components: {e2}")
+        else:
+            logger.error(f"Model path does not exist: {MODEL_PATH}")
+
+    return _nlp_model
+
+# Modern Google GenAI SDK (replaces deprecated google.generativeai)
 try:
-    import google.generativeai as genai
+    from google import genai as google_genai
+    from google.genai import types as google_genai_types
     GEMINI_AVAILABLE = True
 except ImportError:
+    google_genai = None
+    google_genai_types = None
     GEMINI_AVAILABLE = False
-    logging.warning("Google Generative AI library tidak tersedia. Install dengan: pip install google-generativeai")
+    logger.warning("google-genai library tidak tersedia; Gemini fallback akan menggunakan REST API.")
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 load_dotenv()
@@ -413,7 +432,7 @@ class NlpEvaluator:
                     temp_file_path = temp_file.name
                 
                 # Use the main parse_resume function with all optimizations
-                parsed_raw = parse_resume(temp_file_path, use_llm=True, nlp_model=nlp_model)
+                parsed_raw = parse_resume(temp_file_path, use_llm=True, nlp_model=get_nlp_model())
                 
                 # Transform to match Indonesian test format
                 parsed = _transform_to_test_format(parsed_raw) if parsed_raw else {}
@@ -494,7 +513,13 @@ class NlpEvaluator:
         self.logger.info(f"Test report saved to {output_file}")
         return report
 
-# ===== API KEY HANDLING =====
+# ===== API KEY & MODEL CONFIGURATION =====
+GROQ_NLP_MODEL = os.getenv("GROQ_NLP_MODEL", "llama-3.3-70b-versatile").strip() or "llama-3.3-70b-versatile"
+GEMINI_NLP_MODEL = os.getenv("GEMINI_NLP_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+GEMINI_NLP_FALLBACK_MODELS: List[str] = list(
+    dict.fromkeys([GEMINI_NLP_MODEL, "gemini-2.5-flash", "gemini-2.0-flash"])
+)
+
 # Groq API key
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
@@ -502,7 +527,7 @@ GROQ_API_KEYS: List[str] = [
     k for k in [GROQ_API_KEY] if k
 ]
 
-# Gemini keys list (belum dipakai di modul ini, tapi disiapkan untuk masa depan)
+# Gemini keys list
 GEMINI_API_KEYS: List[Dict[str, str]] = []
 
 # Helper function to add keys with source info
@@ -513,28 +538,19 @@ def _add_key(key_value: Optional[str], key_name: str) -> None:
             'source': key_name,
             'status': 'active',
             'last_checked': None,
-            'model': 'gemini-1.5-pro'  # Latest Gemini model
+            'model': GEMINI_NLP_MODEL,
         })
 
 # Add single Gemini API key
 _add_key(os.getenv("GEMINI_API_KEY"), "GEMINI_API_KEY")
 
-# Log loaded keys
-logging.info(f"Loaded {len(GEMINI_API_KEYS)} Gemini API keys:")
-for idx, key in enumerate(GEMINI_API_KEYS, 1):
-    logging.info(f"   {idx}. {key['source']}: {key['value'][:5]}...{key['value'][-4:]}")
+# Log count of loaded keys only (never log key material)
+logger.info(f"Loaded {len(GEMINI_API_KEYS)} Gemini API key(s)")
 
 if not GROQ_API_KEYS:
     logging.warning("Semua GROQ_API_KEY kosong – LLM parsing akan dilewati.")
 
 GROQ_API_URL_LLM = "https://api.groq.com/openai/v1/chat/completions"
-
-nlp_model = None
-try:
-    nlp_model = spacy.load(MODEL_PATH)
-    logging.info(f"Model spaCy berhasil dimuat dari: {MODEL_PATH}")
-except Exception as e:
-    logging.error(f"Gagal memuat model spaCy dari {MODEL_PATH}: {e}.")
 
 class EducationItem(BaseModel):
     institution: Optional[str] = None; degree: Optional[str] = None; major: Optional[str] = None; start_date: Optional[str] = None; end_date: Optional[str] = None; gpa: Optional[float] = None
@@ -556,72 +572,6 @@ class Resume(BaseModel):
     certificate: List[Union[CertificateItem, str]] = Field(default_factory=list)
     organization: List[Union[OrganizationItem, str]] = Field(default_factory=list)
     other_information: List[str] = Field(default_factory=list)
-
-def get_gemini_system_prompt() -> str:
-    """Get enhanced system prompt for Gemini API with Indonesian field schema"""
-    return """You are an expert CV/Resume parser with 99% accuracy. Extract ALL information from the CV text and return it in JSON format with these exact field names:
-
-{
-  "full_name": "string - Full name of the person",
-  "email": ["list of email addresses"],
-  "phone": ["list of phone numbers"],
-  "address": "string - Complete address",
-  "linkedin": "string - LinkedIn profile URL (single string, not array)",
-  "skill": ["list of skills - extract ALL skills mentioned"],
-  "education": [
-    {
-      "institusi": "string - Institution/University name",
-      "gelar": "string - Degree/title (S1, S2, Sarjana, Master, etc.)",
-      "jurusan": "string - Major/field of study",
-      "periode": "string - Time period (e.g., 2018-2022)",
-      "gpa": "string - GPA if available"
-    }
-  ],
-  "experience": [
-    {
-      "posisi": "string - Job position/title",
-      "organisasi": "string - Company/organization name",
-      "periode": "string - Time period (e.g., 2020-2023)",
-      "deskripsi": ["list of job descriptions and responsibilities"]
-    }
-  ],
-  "organization": [
-    {
-      "nama_organisasi": "string - Organization name",
-      "posisi": "string - Position/role in organization",
-      "periode": "string - Time period",
-      "deskripsi": ["list of activities and descriptions"]
-    }
-  ],
-  "certificate": [
-    {
-      "nama": "string - Certificate name",
-      "penerbit": "string - Issuing organization",
-      "tanggal": "string - Date issued"
-    }
-  ],
-  "other_information": ["any other relevant information"]
-}
-
-CRITICAL EXTRACTION RULES:
-1. Return ONLY valid JSON, no additional text or markdown
-2. Use Indonesian field names EXACTLY as shown above
-3. Extract ALL education entries - don't miss any schools/universities
-4. Extract ALL work experience entries - don't miss any jobs
-5. Extract ALL organizations/volunteer work - don't miss any
-6. Extract ALL certificates/certifications - don't miss any
-7. For linkedin field: return single string, NOT array
-8. For skills: extract ALL skills, technologies, programming languages mentioned
-9. Be extremely thorough - missing data reduces accuracy
-10. If a field is not found, use empty string "" or empty array []
-
-EXAMPLE EXTRACTION PATTERNS:
-- Education: "Universitas Indonesia" → institusi: "Universitas Indonesia"
-- Experience: "Software Engineer at Google" → posisi: "Software Engineer", organisasi: "Google"
-- Skills: "Python, Java, React" → skill: ["Python", "Java", "React"]
-- Certificate: "AWS Certified" → nama: "AWS Certified"
-
-Extract EVERYTHING - your accuracy target is 88%+"""
 
 def get_llama_system_prompt(text: str) -> Tuple[str, str]:
     """[GENAI] Generate system and user prompts for Together/Llama model."""
@@ -687,7 +637,7 @@ def _try_llm_provider(provider: Literal['groq', 'gemini'], text: str) -> Optiona
             "Content-Type": "application/json"
         }
         data = {
-            "model": "llama-3.3-70b-versatile",
+            "model": GROQ_NLP_MODEL,
             "max_tokens": 4096,
             "temperature": 0.0,
             "messages": [
@@ -698,7 +648,7 @@ def _try_llm_provider(provider: Literal['groq', 'gemini'], text: str) -> Optiona
         }
 
         for i, key in enumerate(GROQ_API_KEYS, 1):
-            logger.info(f"Attempting Groq API with key {i}/{len(GROQ_API_KEYS)}")
+            logger.info(f"Attempting Groq API ({GROQ_NLP_MODEL}) with key {i}/{len(GROQ_API_KEYS)}")
             headers["Authorization"] = f"Bearer {key}"
             try:
                 response = requests.post(url, headers=headers, json=data, timeout=120)
@@ -714,8 +664,8 @@ def _try_llm_provider(provider: Literal['groq', 'gemini'], text: str) -> Optiona
         return None
 
     elif provider == 'gemini':
-        if not GEMINI_API_KEYS or not GEMINI_AVAILABLE:
-            logger.warning("Gemini API keys not configured or library not installed.")
+        if not GEMINI_API_KEYS:
+            logger.warning("Gemini API keys not configured.")
             return None
 
         system_prompt = get_gemini_system_prompt()
@@ -723,24 +673,53 @@ def _try_llm_provider(provider: Literal['groq', 'gemini'], text: str) -> Optiona
         full_prompt = f"{system_prompt}\n\n{user_prompt}"
 
         for key_info in GEMINI_API_KEYS:
-            api_key = key_info['value']  # Fix: use 'value' instead of 'key'
-            logger.info(f"Attempting Gemini API with key from source: {key_info['source']}")
-            try:
-                genai.configure(api_key=api_key)
-                model = genai.GenerativeModel(
-                    model_name="gemini-1.5-pro",  # Latest Gemini model
-                    generation_config={
-                        "temperature": 0.0,
-                        "response_mime_type": "application/json",
-                    }
-                )
-                response = model.generate_content(full_prompt)
-                logger.info("Successfully received response from Gemini.")
-                return json.loads(response.text)
-            except Exception as e:
-                logger.error(f"Gemini request failed for key {key_info['source']}: {e}")
-                continue # Try next key
-        logger.error("All Gemini API keys failed.")
+            api_key = key_info['value']
+            for model_name in GEMINI_NLP_FALLBACK_MODELS:
+                logger.info(f"Attempting Gemini API ({model_name}) with key from source: {key_info['source']}")
+                try:
+                    if GEMINI_AVAILABLE and google_genai is not None:
+                        client = google_genai.Client(api_key=api_key)
+                        response = client.models.generate_content(
+                            model=model_name,
+                            contents=full_prompt,
+                            config=google_genai_types.GenerateContentConfig(
+                                temperature=0.0,
+                                response_mime_type="application/json",
+                            ),
+                        )
+                        raw_text = response.text
+                    else:
+                        rest_url = (
+                            f"https://generativelanguage.googleapis.com/v1beta/models/"
+                            f"{model_name}:generateContent"
+                        )
+                        rest_resp = requests.post(
+                            rest_url,
+                            headers={
+                                "x-goog-api-key": api_key,
+                                "Content-Type": "application/json",
+                            },
+                            json={
+                                "contents": [{"parts": [{"text": full_prompt}]}],
+                                "generationConfig": {
+                                    "temperature": 0.0,
+                                    "responseMimeType": "application/json",
+                                },
+                            },
+                            timeout=60,
+                        )
+                        rest_resp.raise_for_status()
+                        payload = rest_resp.json()
+                        raw_text = payload["candidates"][0]["content"]["parts"][0]["text"]
+
+                    logger.info(f"Successfully received response from Gemini ({model_name}).")
+                    return json.loads(raw_text)
+                except Exception as e:
+                    logger.error(
+                        f"Gemini request failed for key {key_info['source']} ({model_name}): {type(e).__name__}: {e}"
+                    )
+                    continue
+        logger.error("All Gemini API keys/models failed.")
         return None
 
     return None
@@ -1192,7 +1171,8 @@ def _fallback_manual_parse(text: str) -> Dict[str, Any]:
 
 def _parse_with_spacy(text: str) -> Dict[str, Any]:
     """[NLP] Parse resume text using the loaded custom spaCy model (99.88% F1) with improved text processing."""
-    if not nlp_model:
+    loaded_nlp = get_nlp_model()
+    if not loaded_nlp:
         logging.error("Model spaCy tidak dimuat, parsing dengan spaCy dilewati.")
         return {}
 
@@ -1202,7 +1182,7 @@ def _parse_with_spacy(text: str) -> Dict[str, Any]:
         logging.info(f"Processing text with spaCy model (99.88% F1-score) - {len(text)} characters")
         
         # Process the text with spaCy
-        doc = nlp_model(text)
+        doc = loaded_nlp(text)
         
         # Initialize results with default empty values
         results = {
@@ -1220,7 +1200,7 @@ def _parse_with_spacy(text: str) -> Dict[str, Any]:
         }
         
         # Use CVExtractor for better structured extraction
-        cv_extractor = CVExtractor(nlp_model=nlp_model)
+        cv_extractor = CVExtractor(nlp_model=loaded_nlp)
         extracted_data = cv_extractor.process_resume(text)
         
         # Merge extracted data with results
@@ -1273,16 +1253,6 @@ def parse_resume(
         Dict[str, Any]: A dictionary containing the extracted resume data.
     """
 
-    # Prioritize the pre-loaded model, otherwise check the global model
-    if not nlp_model:
-        # As a fallback, check if the globally loaded model in this file exists
-        from .nlp_full import nlp_model as global_nlp_model
-        if not global_nlp_model:
-            error_msg = "Model NER tidak dapat dimuat. Silakan coba lagi nanti."
-            logging.error(error_msg)
-            return {"error": error_msg}
-        nlp_model = global_nlp_model
-
     text = ""
     # Periksa apakah input adalah path file yang ada atau teks mentah
     try:
@@ -1310,12 +1280,6 @@ def parse_resume(
         return {"error": error_msg}
 
     try:
-                
-        if len(text) < 50:
-            error_msg = "Konten CV terlalu pendek. Pastikan file berisi teks yang cukup."
-            logging.warning(f"Text content from {file_path} is too short.")
-            return {"error": error_msg}
-            
         # Add debug logging for input text (first 200 chars)
         logging.debug(f"Processing text (first 200 chars): {text[:200]}...")
         
@@ -1366,6 +1330,10 @@ def parse_resume(
         # Fallback to CVExtractor parsing (using your excellent spaCy model)
         try:
             logger.info("Falling back to spaCy-based CVExtractor (99.88% F1-score model)...")
+            if not nlp_model:
+                nlp_model = get_nlp_model()
+                if not nlp_model:
+                    raise RuntimeError("Model NER tidak dapat dimuat.")
             # Initialize our optimized extractor, passing the pre-loaded model if available
             cv_extractor = CVExtractor(model_path=model_path, nlp_model=nlp_model)
             # Process the text using the extractor

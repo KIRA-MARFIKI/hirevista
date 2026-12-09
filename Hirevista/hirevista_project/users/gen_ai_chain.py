@@ -11,11 +11,23 @@ from langchain_core.output_parsers import PydanticOutputParser, JsonOutputParser
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from admins.models import JobPosting
-from langchain_core.runnables import RunnablePassthrough
-import concurrent.futures
 
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_csv_env(var_name: str, defaults: List[str]) -> List[str]:
+    raw = os.getenv(var_name, "").strip()
+    if not raw:
+        return list(defaults)
+    parsed = [item.strip() for item in raw.split(",") if item.strip()]
+    return parsed or list(defaults)
+
+
+DEFAULT_GEMINI_ANALYZER_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]
+DEFAULT_GROQ_ANALYZER_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+DEFAULT_HF_INFERENCE_BASE_URL = "https://router.huggingface.co/v1"
+DEFAULT_HF_ANALYZER_MODELS = ["Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.1-8B-Instruct"]
 
 class JobMatch(BaseModel):
     posisi: str = Field(description="Judul posisi pekerjaan yang dinilai.")
@@ -35,136 +47,90 @@ class CVAnalyzer:
         self.llm_providers = self._initialize_llms()
 
     def _initialize_llms(self) -> List[Dict[str, Any]]:
-        providers = []
-        gemini_configs = [
-            # Single Gemini API key with multiple model attempts
-            {"key_name": "GEMINI_API_KEY", "model_id": "gemini-1.5-pro"},
-            {"key_name": "GEMINI_API_KEY", "model_id": "gemini-1.5-flash"},
-            {"key_name": "GEMINI_API_KEY", "model_id": "gemini-pro"},
-        ]
-        
-        # Initialize Gemini providers with retry logic
-        initialized_models = set()  # Track initialized model+key combinations
-        
-        for config in gemini_configs:
-            key = os.getenv(config["key_name"])
-            if not key or not key.strip():
-                continue
-                
-            model_id = config["model_id"]
-            model_key = f"{model_id}:{key}"
-            
-            # Skip if we've already initialized this model+key combination
-            if model_key in initialized_models:
-                continue
-                
-            try:
-                logger.info(f"Mencoba inisialisasi Gemini {model_id} dengan kunci: {config['key_name']}...")
-                
-                # Configure the model with appropriate settings
-                model = ChatGoogleGenerativeAI(
-                    model=model_id,
-                    temperature=0.1,
-                    google_api_key=key,
-                    max_retries=2,
-                    request_timeout=30,
-                )
-                
-                # Test the connection with a simple prompt
-                model.invoke("Test connection")
-                
-                # If we get here, the key is valid
-                provider_name = f"Gemini-{model_id}-{config['key_name']}"
-                providers.append({
-                    "name": provider_name,
-                    "model": model,
-                    "priority": 0 if "flash" in model_id and "8b" not in model_id else 1  # Higher priority for non-8b models
-                })
-                
-                # Add to initialized set
-                initialized_models.add(model_key)
-                logger.info(f"✅ Berhasil menginisialisasi Gemini {model_id} dengan kunci: {config['key_name']}")
-                
-            except Exception as e:
-                error_msg = str(e).lower()
-                if 'quota' in error_msg or 'limit' in error_msg:
-                    logger.warning(f"⚠️  Kunci {config['key_name']} habis kuota untuk model {model_id}")
-                else:
-                    logger.error(f"❌ Gagal inisialisasi Gemini {model_id} dengan kunci {config['key_name']}: {str(e)}")
-                continue
-        
-        # Sort providers by priority (non-8b models first) and then by key order
-        providers.sort(key=lambda x: x.get('priority', 1))
-        
-        # Add Groq providers as fallback
-        groq_configs = [
-            {"key_name": "GROQ_API_KEY", "model_id": "llama-3.3-70b-versatile"},
-            {"key_name": "GROQ_API_KEY", "model_id": "mixtral-8x7b-32768"},
-            {"key_name": "GROQ_API_KEY", "model_id": "gemma2-9b-it"},
-        ]
+        """Build lazy LLM client list without making any live network pings during __init__."""
+        providers: List[Dict[str, Any]] = []
+        initialized_models = set()
 
-        # Initialize Groq providers
-        for config in groq_configs:
-            key = os.getenv(config["key_name"])
-            if key and key.strip():
+        gemini_models = _parse_csv_env("GEMINI_ANALYZER_MODELS", DEFAULT_GEMINI_ANALYZER_MODELS)
+        gemini_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+        if gemini_key:
+            for idx, model_id in enumerate(gemini_models):
+                model_key = f"gemini:{model_id}"
+                if model_key in initialized_models:
+                    continue
                 try:
-                    logger.info(f"Mencoba inisialisasi Groq dengan kunci: {config['key_name']}...")
-                    # Test the API key with a simple request
-                    test_model = ChatOpenAI(
-                        model=config["model_id"],
-                        api_key=key,
+                    model = ChatGoogleGenerativeAI(
+                        model=model_id,
+                        temperature=0.1,
+                        google_api_key=gemini_key,
+                        max_retries=1,
+                        timeout=30,
+                    )
+                    providers.append({
+                        "name": f"Gemini-{model_id}",
+                        "model": model,
+                        "priority": idx,
+                    })
+                    initialized_models.add(model_key)
+                except Exception as e:
+                    logger.error(f"Gagal konfigurasi Gemini {model_id}: {type(e).__name__}: {e}")
+
+        groq_models = _parse_csv_env("GROQ_ANALYZER_MODELS", DEFAULT_GROQ_ANALYZER_MODELS)
+        groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
+        if groq_key:
+            for model_id in groq_models:
+                model_key = f"groq:{model_id}"
+                if model_key in initialized_models:
+                    continue
+                try:
+                    model = ChatOpenAI(
+                        model=model_id,
+                        api_key=groq_key,
                         base_url="https://api.groq.com/openai/v1",
                         temperature=0.1,
+                        max_retries=1,
+                        timeout=30,
                     )
-                    # Test the connection with a simple prompt
-                    test_model.invoke("Test connection")
-                    
-                    # If we get here, the key is valid
                     providers.append({
-                        "name": f"Groq-{config['model_id']}",
-                        "model": test_model
+                        "name": f"Groq-{model_id}",
+                        "model": model,
                     })
-                    logger.info(f"Berhasil menginisialisasi Groq dengan kunci: {config['key_name']}")
+                    initialized_models.add(model_key)
                 except Exception as e:
-                    logger.error(f"Gagal inisialisasi Groq {config['key_name']}: {str(e)}")
-                    continue
-        
-        # Add Hugging Face providers as additional fallback
-        hf_configs = [
-            {"key_name": "HUGGINGFACE_API_KEY", "model_id": "mistralai/Mistral-7B-Instruct-v0.3"},
-            {"key_name": "HUGGINGFACE_API_KEY", "model_id": "meta-llama/Llama-3.2-3B-Instruct"},
-        ]
+                    logger.error(f"Gagal konfigurasi Groq {model_id}: {type(e).__name__}: {e}")
 
-        # Initialize Hugging Face providers
-        for config in hf_configs:
-            key = os.getenv(config["key_name"])
-            if key and key.strip():
-                try:
-                    logger.info(f"Mencoba inisialisasi Hugging Face dengan kunci: {config['key_name']}...")
-                    # Test the API key with a simple request
-                    test_model = ChatOpenAI(
-                        model=config["model_id"],
-                        api_key=key,
-                        base_url="https://api-inference.huggingface.co/v1",
-                        temperature=0.1,
-                    )
-                    # Test the connection with a simple prompt
-                    test_model.invoke("Test connection")
-                    
-                    # If we get here, the key is valid
-                    providers.append({
-                        "name": f"HF-{config['model_id'].split('/')[-1]}",
-                        "model": test_model
-                    })
-                    logger.info(f"Berhasil menginisialisasi Hugging Face dengan kunci: {config['key_name']}")
-                except Exception as e:
-                    logger.error(f"Gagal inisialisasi Hugging Face {config['key_name']}: {str(e)}")
+        hf_base_url = (
+            os.getenv("HF_INFERENCE_BASE_URL", DEFAULT_HF_INFERENCE_BASE_URL).strip()
+            or DEFAULT_HF_INFERENCE_BASE_URL
+        )
+        hf_models = _parse_csv_env("HF_ANALYZER_MODELS", DEFAULT_HF_ANALYZER_MODELS)
+        hf_key = (os.getenv("HUGGINGFACE_API_KEY") or "").strip()
+        if hf_key:
+            for model_id in hf_models:
+                model_key = f"hf:{model_id}"
+                if model_key in initialized_models:
                     continue
-                
+                try:
+                    model = ChatOpenAI(
+                        model=model_id,
+                        api_key=hf_key,
+                        base_url=hf_base_url,
+                        temperature=0.1,
+                        max_retries=1,
+                        timeout=30,
+                    )
+                    providers.append({
+                        "name": f"HF-{model_id.split('/')[-1]}",
+                        "model": model,
+                    })
+                    initialized_models.add(model_key)
+                except Exception as e:
+                    logger.error(f"Gagal konfigurasi Hugging Face {model_id}: {type(e).__name__}: {e}")
+
         if not providers:
             raise RuntimeError("Tidak ada API Key yang valid ditemukan untuk layanan AI.")
-            
-        logger.info(f"Berhasil menginisialisasi {len(providers)} penyedia layanan AI.")
+
+        logger.info(f"Berhasil mengonfigurasi {len(providers)} penyedia layanan AI (lazy, tanpa ping awal).")
         return providers
 
     def _get_job_context(self) -> str:
@@ -290,7 +256,10 @@ class CVAnalyzer:
             
         # Pastikan positions adalah list of dict
         if not all(isinstance(p, dict) for p in positions):
-            positions = [p.dict() if hasattr(p, 'dict') else p for p in positions]
+            positions = [
+                p.model_dump() if hasattr(p, 'model_dump') else (p.dict() if hasattr(p, 'dict') else p)
+                for p in positions
+            ]
             
         # Filter out invalid positions
         valid_positions = []
@@ -386,7 +355,9 @@ class CVAnalyzer:
                 
             for job_match in positions:
                 # Handle both dict and JobMatch object
-                if hasattr(job_match, 'dict'):
+                if hasattr(job_match, 'model_dump'):
+                    pos_data = job_match.model_dump()
+                elif hasattr(job_match, 'dict'):
                     pos_data = job_match.dict()
                 elif isinstance(job_match, dict):
                     pos_data = job_match
@@ -455,74 +426,9 @@ class CVAnalyzer:
         logger.info("Hasil penggabungan analisis selesai")
         return merged
 
-    def _analyze_competitively(self, raw_cv_text: str, initial_parsed_data: Dict[str, Any]) -> Optional["AnalisisCV"]:
-        logger.info("🏁 Memulai mode analisis kompetitif antara Gemini dan TogetherAI.")
-
-        gemini_provider = next((p for p in self.llm_providers if 'gemini' in p['name'].lower()), None)
-        together_provider = next((p for p in self.llm_providers if 'together' in p['name'].lower()), None)
-
-        if not gemini_provider or not together_provider:
-            logger.warning("⚠️ Tidak dapat menjalankan mode kompetitif: salah satu atau kedua provider (Gemini/TogetherAI) tidak ditemukan.")
-            return None
-
-        job_context = self._get_job_context()
-        prompt_template = self._get_prompt_template()
-
-        def run_provider(provider):
-            try:
-                logger.info(f"🚀 Menjalankan provider: {provider['name']}")
-                chain = (
-                    RunnablePassthrough.assign(job_context=lambda x: job_context)
-                    | prompt_template
-                    | provider['model']
-                    | self.output_parser
-                )
-                return provider['name'], chain.invoke({
-                    "cv_text": raw_cv_text, 
-                    "initial_parsed_data": json.dumps(initial_parsed_data, indent=2, ensure_ascii=False),
-                    "job_context": job_context
-                })
-            except Exception as e:
-                logger.error(f"❌ Gagal saat menjalankan provider {provider['name']}: {e}", exc_info=True)
-                return provider['name'], None
-
-        results = {}
-        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-            futures = {executor.submit(run_provider, p): p for p in [gemini_provider, together_provider]}
-            for future in concurrent.futures.as_completed(futures):
-                provider_name, result = future.result()
-                if result:
-                    logger.info(f"✅ Sukses mendapatkan hasil dari {provider_name}")
-                    results[provider_name] = result
-        
-        gemini_result = results.get(gemini_provider['name'])
-        together_result = results.get(together_provider['name'])
-
-        if gemini_result and together_result:
-            logger.info("🤝 Kedua provider (Gemini & TogetherAI) berhasil. Membandingkan skor...")
-            gemini_score = gemini_result.top_5_posisi[0].kecocokan_persen if gemini_result.top_5_posisi else 0
-            together_score = together_result.top_5_posisi[0].kecocokan_persen if together_result.top_5_posisi else 0
-
-            logger.info(f"Scores: Gemini={gemini_score}%, TogetherAI={together_score}%")
-            if gemini_score >= together_score:
-                logger.info("🏆 Gemini menang atau skor sama. Menggunakan hasil Gemini.")
-                return gemini_result
-            else:
-                logger.info("🏆 TogetherAI menang. Menggunakan hasil TogetherAI.")
-                return together_result
-        elif gemini_result:
-            logger.info("✅ Hanya Gemini yang berhasil. Menggunakan hasil Gemini.")
-            return gemini_result
-        elif together_result:
-            logger.info("✅ Hanya TogetherAI yang berhasil. Menggunakan hasil TogetherAI.")
-            return together_result
-        else:
-            logger.error("❌ Mode kompetitif gagal. Kedua provider tidak memberikan hasil.")
-            return None
-
     def analyze(self, raw_cv_text: str, initial_parsed_data: Dict[str, Any]) -> "AnalisisCV":
         """
-        Menganalisis dan menyempurnakan data CV menggunakan AI dengan fallback ke model alternatif.
+        Menganalisis dan menyempurnakan data CV menggunakan AI dengan fallback sekuensial antar provider.
         
         Args:
             raw_cv_text: Teks mentah hasil ekstraksi OCR dari CV
@@ -537,24 +443,6 @@ class CVAnalyzer:
             return self._create_error_response(error_msg)
         
         try:
-            # --- LOGIKA BARU: Analisis Kompetitif ---
-            try:
-                competitive_result = self._analyze_competitively(raw_cv_text, initial_parsed_data)
-                if competitive_result:
-                    logger.info("✅ Sukses dengan mode analisis kompetitif.")
-                    # Pastikan persentase dinormalisasi sebelum dikembalikan
-                    if competitive_result.top_5_posisi:
-                        competitive_result.top_5_posisi = self._normalize_percentages(competitive_result.top_5_posisi)
-                    return competitive_result
-                else:
-                    logger.info("🔄 Mode kompetitif gagal atau tidak tersedia, beralih ke logika fallback sekuensial.")
-            except Exception as e:
-                logger.error(f"🔥 Error tak terduga selama mode kompetitif: {e}", exc_info=True)
-                logger.info("🔄 Beralih ke logika fallback sekuensial karena error pada mode kompetitif.")
-
-            # --- LOGIKA LAMA: Fallback Sekuensial ---
-            job_context = self._get_job_context()
-            prompt = self._get_prompt_template()
             job_context = self._get_job_context()
             prompt = self._get_prompt_template()
             

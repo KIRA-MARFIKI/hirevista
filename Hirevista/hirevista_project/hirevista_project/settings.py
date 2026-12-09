@@ -1,7 +1,9 @@
 # settings.py
 
+import logging
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 import dj_database_url
 
@@ -74,12 +76,73 @@ WSGI_APPLICATION = 'hirevista_project.wsgi.application'
 
 
 # --- Database Configuration ---
+def _build_default_database():
+    """Configure PostgreSQL via DATABASE_URL, with safe local SQLite fallback when DEBUG=True."""
+    sqlite_cfg = {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+    database_url = os.getenv('DATABASE_URL', '').strip()
+
+    def _make_pg_cfg(url: str) -> dict:
+        hostname = (urlparse(url).hostname or '').lower()
+        ssl_require = hostname not in ('localhost', '127.0.0.1')
+        return dj_database_url.config(
+            default=url,
+            conn_max_age=600,
+            ssl_require=ssl_require,
+        )
+
+    if not DEBUG:
+        return _make_pg_cfg(database_url) if database_url else dj_database_url.config(
+            default=os.getenv('DATABASE_URL'),
+            conn_max_age=600,
+            ssl_require=True,
+        )
+
+    use_local_sqlite = os.getenv('USE_LOCAL_SQLITE', '').strip().lower()
+    if use_local_sqlite in ('true', '1'):
+        return sqlite_cfg
+    if use_local_sqlite in ('false', '0'):
+        return _make_pg_cfg(database_url)
+
+    if not database_url:
+        logging.getLogger(__name__).warning(
+            "DATABASE_URL is not configured in DEBUG mode; falling back to local SQLite database."
+        )
+        return sqlite_cfg
+
+    pg_cfg = _make_pg_cfg(database_url)
+    if 'postgresql' not in str(pg_cfg.get('ENGINE', '')).lower():
+        return pg_cfg
+
+    try:
+        import psycopg2
+
+        options = pg_cfg.get('OPTIONS') or {}
+        connect_kwargs = {
+            'dbname': pg_cfg.get('NAME'),
+            'user': pg_cfg.get('USER'),
+            'password': pg_cfg.get('PASSWORD'),
+            'host': pg_cfg.get('HOST'),
+            'port': pg_cfg.get('PORT') or 5432,
+            'connect_timeout': 3,
+        }
+        if 'sslmode' in options:
+            connect_kwargs['sslmode'] = options['sslmode']
+        conn = psycopg2.connect(**connect_kwargs)
+        conn.close()
+        return pg_cfg
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "PostgreSQL connectivity probe failed in DEBUG mode (%s); falling back to local SQLite database.",
+            type(exc).__name__,
+        )
+        return sqlite_cfg
+
+
 DATABASES = {
-    'default': dj_database_url.config(
-        default=os.getenv('DATABASE_URL'),
-        conn_max_age=600,
-        ssl_require=True
-    ),
+    'default': _build_default_database(),
 }
 
 # Turso Database Configuration
@@ -145,9 +208,8 @@ STATIC_URL = '/static/'
 
 # Collect static files from the Tailwind `theme/static` directory and other static directories
 STATICFILES_DIRS = [
-    BASE_DIR / 'static',
-    BASE_DIR / 'theme' / 'static',
-    # Add any other app static directories here
+    path for path in (BASE_DIR / 'static', BASE_DIR / 'theme' / 'static')
+    if path == BASE_DIR / 'theme' / 'static' or path.exists()
 ]
 
 # For production, you'll need to run: python manage.py collectstatic
@@ -173,6 +235,12 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TASK_TIME_LIMIT = 300  # 5 minutes
 CELERY_TASK_TRACK_STARTED = True
+if DEBUG and CELERY_BROKER_URL == 'memory://':
+    CELERY_TASK_ALWAYS_EAGER = os.getenv('CELERY_TASK_ALWAYS_EAGER', 'True').lower() in ('true', '1', 'yes')
+    CELERY_TASK_EAGER_PROPAGATES = True
+else:
+    CELERY_TASK_ALWAYS_EAGER = os.getenv('CELERY_TASK_ALWAYS_EAGER', 'False').lower() in ('true', '1', 'yes')
+    CELERY_TASK_EAGER_PROPAGATES = False
 
 # Caching
 # Using local memory cache for development to avoid Redis version compatibility issues

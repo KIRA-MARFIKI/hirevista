@@ -10,7 +10,7 @@ from urllib.parse import quote
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
-from django.http import JsonResponse, HttpResponse, HttpResponseRedirect
+from django.http import JsonResponse, HttpResponse, HttpResponseRedirect, Http404
 from django.urls import reverse
 from django.db.models import Q, Case, When, Value, IntegerField, F, FloatField, Count, BooleanField, Sum, Avg
 from django.db.models.functions import Cast
@@ -101,9 +101,45 @@ def get_user_cvs_queryset(user):
     """
     if user.is_super_admin:
         return users_UploadedCV.objects.all()
-    elif hasattr(user, 'company'):
+    elif getattr(user, 'company_id', None):
         return users_UploadedCV.objects.filter(job_requirement__company=user.company)
     return users_UploadedCV.objects.none()
+
+
+def _get_scoped_cv_uploads(user):
+    """Return CVUpload queryset scoped to the user's company (or all for super_admin)."""
+    if user.is_super_admin:
+        return CVUpload.objects.all()
+    elif getattr(user, 'company_id', None):
+        return CVUpload.objects.filter(user__company=user.company)
+    return CVUpload.objects.none()
+
+
+def _get_scoped_parsed_resumes(user):
+    """Return ParsedResume queryset scoped to the user's company (or all for super_admin)."""
+    if user.is_super_admin:
+        return ParsedResume.objects.all()
+    elif getattr(user, 'company_id', None):
+        return ParsedResume.objects.filter(upload__user__company=user.company)
+    return ParsedResume.objects.none()
+
+
+def _invalidate_dashboard_cache(user, company=None):
+    """Clear dashboard cache for the acting user and affected company/super admins."""
+    user_ids = {user.id}
+    target_company = company or getattr(user, 'company', None)
+    if target_company is not None:
+        user_ids.update(
+            CustomUser.objects.filter(
+                company=target_company,
+                role__in=[Role.COMPANY_ADMIN, Role.SUPER_ADMIN],
+            ).values_list('id', flat=True)
+        )
+    user_ids.update(
+        CustomUser.objects.filter(role=Role.SUPER_ADMIN).values_list('id', flat=True)
+    )
+    for uid in user_ids:
+        cache.delete(f'dashboard_{uid}')
 
 @login_required
 def dashboard(request):
@@ -178,20 +214,38 @@ def dashboard(request):
     approved_percentage = round((stats['approved'] / total_cv_count) * 100) if total_cv_count > 0 else 0
     rejected_percentage = round((stats['rejected'] / total_cv_count) * 100) if total_cv_count > 0 else 0
     
+    # Serialize recent CVs and filter options as plain Python types (safe for LocMemCache & RedisCache)
+    recent_users_list = [
+        {
+            'id': cv.id,
+            'user_name': (cv.user.full_name or cv.user.email) if cv.user else 'Anonim',
+            'user_email': cv.user.email if cv.user else '',
+            'job_title': cv.job_requirement.title if cv.job_requirement else '',
+            'status': cv.status,
+            'relevant_score': float(cv.relevant_score) if cv.relevant_score is not None else 0.0,
+            'uploaded_at': cv.uploaded_at.isoformat() if cv.uploaded_at else None,
+        }
+        for cv in annotated_cvs[:10]
+    ]
+    filter_options_list = list(
+        UserCVAnalysis.objects.filter(upload__in=all_cvs_qs)
+        .values_list('top1_position', flat=True)
+        .distinct()
+        .order_by('top1_position')
+    )
+
     context = {
         'active_tab': 'dashboard',
-        'total_cvs': total_cv_count,
-        'new_cvs': stats['new_cvs'],
-        'responded_approved': stats['approved'],
-        'responded_rejected': stats['rejected'],
-        'approved_percentage': approved_percentage,
-        'rejected_percentage': rejected_percentage,
-        'recent_users': annotated_cvs[:10],
-        'filter_options': UserCVAnalysis.objects.filter(
-            upload__in=all_cvs_qs
-        ).values_list('top1_position', flat=True).distinct().order_by('top1_position'),
+        'total_cvs': int(total_cv_count),
+        'new_cvs': int(stats['new_cvs'] or 0),
+        'responded_approved': int(stats['approved'] or 0),
+        'responded_rejected': int(stats['rejected'] or 0),
+        'approved_percentage': int(approved_percentage),
+        'rejected_percentage': int(rejected_percentage),
+        'recent_users': recent_users_list,
+        'filter_options': filter_options_list,
         'job_categories': job_categories,
-        'title': 'Dashboard Admin'
+        'title': 'Dashboard Admin',
     }
     
     # Cache for 5 minutes
@@ -522,7 +576,12 @@ def job_edit(request, job_id):
 @require_POST
 def job_toggle_status(request, job_id):
     """Toggle job active/inactive status"""
-    job = get_object_or_404(JobPosting, id=job_id, company=request.user.company)
+    if request.user.is_super_admin:
+        job = get_object_or_404(JobPosting, id=job_id)
+    elif request.user.company_id:
+        job = get_object_or_404(JobPosting, id=job_id, company=request.user.company)
+    else:
+        raise Http404("Lowongan tidak ditemukan.")
     
     # Toggle the status
     job.is_active = not job.is_active
@@ -586,9 +645,8 @@ def admin_upload_cv(request):
                 )
                 cv_upload.save()
                 
-                # Start the background task to process the CV
-                from users.tasks import process_cv_task
-                process_cv_task.delay(cv_upload.id)
+                # Start the background task using admins.tasks.process_cv_task (queries CVUpload only)
+                process_cv_upload.delay(cv_upload.id)
                 
                 messages.success(request, 'CV berhasil diunggah dan sedang diproses.')
                 return redirect('admins:cv_list')
@@ -603,9 +661,9 @@ def admin_upload_cv(request):
 
 @login_required
 def cv_list(request):
-    resumes = ParsedResume.objects.select_related('upload').order_by('-created_at')
+    resumes = _get_scoped_parsed_resumes(request.user).select_related('upload').order_by('-created_at')
     
-    other_uploads = CVUpload.objects.exclude(
+    other_uploads = _get_scoped_cv_uploads(request.user).exclude(
         id__in=resumes.values_list('upload_id', flat=True)
     ).order_by('-uploaded_at')
 
@@ -616,27 +674,24 @@ def cv_list(request):
     return render(request, 'admins/view_cv.html', context)
 
 @login_required
+@require_POST
 def cv_delete(request, upload_id):
-    upload = get_object_or_404(CVUpload, pk=upload_id)
-    
-    if not request.user.is_super_admin and upload.user.company != request.user.company:
-        messages.error(request, 'Anda tidak memiliki izin untuk menghapus CV ini.')
-        return redirect('admins:cv_list')
+    upload = get_object_or_404(_get_scoped_cv_uploads(request.user), pk=upload_id)
+    target_company = upload.user.company if upload.user else None
 
     upload.file.delete(save=False)
     upload.delete()
     
     # Clear dashboard cache after deleting CV
-    cache_key = f'dashboard_{request.user.id}'
-    cache.delete(cache_key)
+    _invalidate_dashboard_cache(request.user, target_company)
     
     messages.success(request, 'Contoh CV berhasil dihapus.')
     return redirect('admins:cv_list')
 
 @login_required
 def cv_status_api(request, upload_id):
+    upload = get_object_or_404(_get_scoped_cv_uploads(request.user), pk=upload_id)
     try:
-        upload = get_object_or_404(CVUpload, pk=upload_id)
         data = {'status': upload.get_status_display(), 'status_code': upload.status}
 
         if upload.status == CVUpload.Status.COMPLETED:
@@ -651,64 +706,6 @@ def cv_status_api(request, upload_id):
         return JsonResponse(data)
     except Exception as e:
         return JsonResponse({'status': 'Error', 'error_message': str(e)}, status=500)
-
-def process_uploaded_cv(form, user):
-    upload_instance = form.save(commit=False)
-    upload_instance.user = user
-    upload_instance.status = CVUpload.Status.PROCESSING
-    upload_instance.save()
-    
-    try:
-        with transaction.atomic():
-            file_path = upload_instance.file.path
-            extracted_text, _ = extract_text(file_path)
-            if not extracted_text or not extracted_text.strip():
-                raise ValueError("Teks tidak dapat diekstrak dari file.")
-            
-            if not predict(extracted_text):
-                raise ValueError("File yang diunggah terdeteksi bukan CV.")
-
-            parsed_data = parse_resume(extracted_text)
-            if 'error' in parsed_data:
-                raise ValueError(f"Gagal parsing: {parsed_data['error']}")
-            
-            save_parsing_result(upload_instance, extracted_text, parsed_data)
-
-        upload_instance.status = CVUpload.Status.COMPLETED
-        messages.success(None, f"CV '{upload_instance.file.name}' berhasil diproses.")
-    except Exception as e:
-        logger.exception(f"Gagal memproses CV #{upload_instance.id}: {e}")
-        upload_instance.status = CVUpload.Status.FAILED
-        messages.error(None, f"Gagal memproses CV '{upload_instance.file.name}': {e}")
-    finally:
-        upload_instance.save(update_fields=['status'])
-
-def save_parsing_result(upload_instance, extracted_text, parsed_data):
-    entry_categories = [
-        'education', 'experience', 'certificate', 'organization', 'skill', 'other_information'
-    ]
-    resume_data = parsed_data.copy()
-    entries_to_create = {cat: resume_data.pop(cat, []) for cat in entry_categories}
-
-    parsed_resume = ParsedResume.objects.create(
-        upload=upload_instance,
-        full_name=resume_data.get('full_name', ''),
-        address=resume_data.get('address', ''),
-        linkedin=resume_data.get('linkedin', ''),
-        emails=resume_data.get('email', []),
-        phones=resume_data.get('phone', []),
-        extracted_text=extracted_text,
-        raw_parsed_data=parsed_data
-    )
-
-    entry_objects = [
-        ResumeEntry(resume=parsed_resume, category=cat, content=str(item))
-        for cat, items in entries_to_create.items() for item in items if item
-    ]
-    if entry_objects:
-        ResumeEntry.objects.bulk_create(entry_objects)
-    
-    logger.info(f"Data CV #{upload_instance.id} disimpan ke ParsedResume #{parsed_resume.id}")
 
 @login_required
 def notification_list(request):
@@ -806,21 +803,48 @@ def edit_profile(request):
 def is_admin(user):
     return user.is_authenticated and user.is_staff
 
+def _get_scoped_users_queryset(user):
+    """Return CustomUser queryset scoped to super_admin (all) or company_admin (company members & applicants)."""
+    if user.is_super_admin:
+        return CustomUser.objects.all()
+    elif getattr(user, 'company_id', None):
+        return CustomUser.objects.filter(
+            Q(company=user.company) | Q(users_uploaded_cvs__job_requirement__company=user.company)
+        ).distinct()
+    return CustomUser.objects.none()
+
+
+def _get_scoped_jobs_queryset(user):
+    """Return JobPosting queryset scoped to super_admin (all) or company_admin (own company)."""
+    if user.is_super_admin:
+        return JobPosting.objects.all()
+    elif getattr(user, 'company_id', None):
+        return JobPosting.objects.filter(company=user.company)
+    return JobPosting.objects.none()
+
+
 @login_required
 def admin_user_detail(request, user_id):
-    user = get_object_or_404(CustomUser, pk=user_id)
-    user_cvs = users_UploadedCV.objects.filter(user=user).order_by('-uploaded_at')
+    selected_user = get_object_or_404(_get_scoped_users_queryset(request.user), pk=user_id)
+    user_cvs = get_user_cvs_queryset(request.user).filter(user=selected_user).select_related(
+        'job_requirement', 'job_requirement__company', 'analysis'
+    ).order_by('-uploaded_at')
     
     context = {
-        'selected_user': user,
+        'selected_user': selected_user,
         'user_cvs': user_cvs,
-        'title': f'Detail Pengguna - {user.username}'
+        'title': f'Detail Pengguna - {selected_user.full_name or selected_user.email}'
     }
     return render(request, 'admins/admins_users_detail.html', context)
 
 @login_required
 def view_detail(request, cv_id):
-    analysis = get_object_or_404(UserCVAnalysis, upload__id=cv_id)
+    scoped_cvs = get_user_cvs_queryset(request.user)
+    analysis = get_object_or_404(
+        UserCVAnalysis.objects.select_related('upload', 'upload__user', 'upload__job_requirement'),
+        upload__in=scoped_cvs,
+        upload__id=cv_id,
+    )
     user = analysis.upload.user
     cv_upload = analysis.upload
 
@@ -860,7 +884,7 @@ def view_detail(request, cv_id):
     suggestions = analysis.suggestions.splitlines() if analysis.suggestions else []
 
     context = {
-        'title': f'Analisis CV - {user.get_full_name() or user.username}',
+        'title': f'Analisis CV - {(user.full_name or user.email) if user else "Anonim"}',
         'analysis': analysis,
         'user': user,
         'cv_upload': cv_upload,
@@ -878,61 +902,114 @@ def view_detail(request, cv_id):
     return render(request, 'admins/detail.html', context)
 
 @login_required
+@require_POST
 def respond_cv(request, cv_id):
-    cv = get_object_or_404(users_UploadedCV, pk=cv_id)
-    return redirect('admins:dashboard')
+    cv = get_object_or_404(
+        get_user_cvs_queryset(request.user).select_related('user', 'job_requirement', 'job_requirement__company'),
+        pk=cv_id,
+    )
+
+    if cv.status != 'menunggu':
+        messages.error(request, 'CV ini sudah direspons sebelumnya dan tidak dapat diubah lagi.')
+        return redirect('admins:list_dashboard_admins')
+
+    cv.status = 'diterima'
+    cv.save(update_fields=['status'])
+
+    if cv.user:
+        job_title = cv.job_requirement.title if cv.job_requirement else 'posisi yang dilamar'
+        company_name = (
+            cv.job_requirement.company.company_name
+            if cv.job_requirement and cv.job_requirement.company
+            else 'perusahaan'
+        )
+        try:
+            Notification.objects.create(
+                user=cv.user,
+                title="CV Anda Diterima",
+                message=f"Selamat! CV Anda untuk posisi {job_title} telah diterima oleh {company_name}.",
+                notification_type=Notification.NotificationType.APPROVAL,
+            )
+            logger.info(f"CV {cv.id} approved by admin {request.user.email} for user {cv.user.email}")
+        except Exception as e:
+            logger.error(f"Failed to create approval notification for CV {cv.id}: {e}")
+
+    target_company = cv.job_requirement.company if cv.job_requirement else None
+    _invalidate_dashboard_cache(request.user, target_company)
+
+    candidate_label = (cv.user.full_name or cv.user.email) if cv.user else f"CV #{cv.id}"
+    messages.success(request, f"CV untuk {candidate_label} telah disetujui dan notifikasi telah dikirim.")
+    return redirect('admins:list_dashboard_admins')
 
 @login_required
+@require_POST
 def reject_cv(request, cv_id):
-    try:
-        cv = get_object_or_404(users_UploadedCV, pk=cv_id)
+    cv = get_object_or_404(
+        get_user_cvs_queryset(request.user).select_related('user', 'job_requirement', 'job_requirement__company'),
+        pk=cv_id,
+    )
 
-        if cv.status != 'menunggu':
-            messages.error(request, 'CV ini sudah direspons sebelumnya dan tidak dapat diubah lagi.')
-            return redirect('admins:list_dashboard_admins')
+    if cv.status != 'menunggu':
+        messages.error(request, 'CV ini sudah direspons sebelumnya dan tidak dapat diubah lagi.')
+        return redirect('admins:list_dashboard_admins')
 
-        # Update status CV
-        cv.status = 'ditolak'
-        cv.save()
-        
-        # Buat notifikasi untuk user
+    # Update status CV
+    cv.status = 'ditolak'
+    cv.save(update_fields=['status'])
+
+    # Buat notifikasi untuk user
+    if cv.user:
+        job_title = cv.job_requirement.title if cv.job_requirement else 'posisi yang dilamar'
+        company_name = (
+            cv.job_requirement.company.company_name
+            if cv.job_requirement and cv.job_requirement.company
+            else 'perusahaan'
+        )
         try:
             Notification.objects.create(
                 user=cv.user,
                 title="CV Anda Ditolak",
-                message=f"Sayang sekali, CV Anda untuk posisi {cv.job_requirement.title} telah ditolak oleh {cv.job_requirement.company.company_name}.",
-                notification_type='rejection'
+                message=f"Sayang sekali, CV Anda untuk posisi {job_title} telah ditolak oleh {company_name}.",
+                notification_type=Notification.NotificationType.REJECTION,
             )
             logger.info(f"CV {cv.id} rejected by admin {request.user.email} for user {cv.user.email}")
         except Exception as e:
             logger.error(f"Failed to create rejection notification for CV {cv.id}: {e}")
-        
-        messages.warning(request, f"CV untuk {cv.user.full_name or cv.user.username} telah ditolak dan notifikasi telah dikirim.")
-    except users_UploadedCV.DoesNotExist:
-        messages.error(request, "CV tidak ditemukan.")
-    except Exception as e:
-        messages.error(request, f"Terjadi kesalahan tak terduga: {e}")
-        
-    return redirect('admins:dashboard')
+
+    target_company = cv.job_requirement.company if cv.job_requirement else None
+    _invalidate_dashboard_cache(request.user, target_company)
+
+    candidate_label = (cv.user.full_name or cv.user.email) if cv.user else f"CV #{cv.id}"
+    messages.warning(request, f"CV untuk {candidate_label} telah ditolak dan notifikasi telah dikirim.")
+    return redirect('admins:list_dashboard_admins')
 
 @login_required
+@require_POST
 def delete_user_cv(request, cv_id):
-    cv = get_object_or_404(users_UploadedCV, pk=cv_id)
-    username = cv.user.full_name
+    cv = get_object_or_404(
+        get_user_cvs_queryset(request.user).select_related('user', 'job_requirement', 'job_requirement__company'),
+        pk=cv_id,
+    )
+    candidate_label = (cv.user.full_name or cv.user.email) if cv.user else f"CV #{cv.id}"
+    target_company = cv.job_requirement.company if cv.job_requirement else None
     cv.delete()
     
     # Clear dashboard cache after deleting CV
-    cache_key = f'dashboard_{request.user.id}'
-    cache.delete(cache_key)
+    _invalidate_dashboard_cache(request.user, target_company)
     
-    messages.error(request, f"CV dari {username} telah dihapus.")
+    messages.error(request, f"CV dari {candidate_label} telah dihapus.")
     return redirect('admins:dashboard')
 
 @login_required
 def download_cv(request, user_id):
-    user = get_object_or_404(CustomUser, pk=user_id)
+    target_user = get_object_or_404(CustomUser, pk=user_id)
+    scoped_cvs = get_user_cvs_queryset(request.user).filter(user=target_user)
+    if not request.user.is_super_admin:
+        same_company = bool(request.user.company_id and target_user.company_id == request.user.company_id)
+        if not same_company and not scoped_cvs.exists():
+            raise Http404("CV tidak ditemukan.")
     try:
-        latest_cv = users_UploadedCV.objects.filter(user=user).latest('uploaded_at')
+        latest_cv = scoped_cvs.latest('uploaded_at')
         file_path = latest_cv.cv_file.path
         if os.path.exists(file_path):
             mime_type, _ = mimetypes.guess_type(file_path)
@@ -947,13 +1024,13 @@ def download_cv(request, user_id):
 
 @login_required
 def admin_user_list(request):
-    all_users = CustomUser.objects.all()
+    all_users = _get_scoped_users_queryset(request.user).select_related('company').order_by('-created_at')
     context = {'users': all_users, 'title': 'Daftar Pengguna'}
     return render(request, 'admins/admin_user_list.html', context)
 
 @login_required
 def job_detail(request, job_id):
-    job = get_object_or_404(JobPosting, pk=job_id)
+    job = get_object_or_404(_get_scoped_jobs_queryset(request.user).select_related('company', 'created_by'), pk=job_id)
     context = {'job': job, 'title': f'Detail Lowongan - {job.title}'}
     return render(request, 'admins/job_detail.html', context)
     
@@ -978,61 +1055,157 @@ def submit_feedback(request):
             return JsonResponse({'success': False, 'errors': form.errors}, status=400)
     return JsonResponse({'success': False, 'message': 'Metode tidak diizinkan'}, status=405)
 
+def _cv_meets_match_threshold(cv, selected_job='all'):
+    """Return True if a users_UploadedCV's analysis meets its job match_threshold."""
+    analysis = getattr(cv, 'analysis', None)
+    if not analysis:
+        return False
+    threshold = cv.job_requirement.match_threshold if cv.job_requirement else 75
+    for i in range(1, 6):
+        position = getattr(analysis, f'top{i}_position', None)
+        percentage = getattr(analysis, f'top{i}_percentage', None) or 0
+        if not position or percentage <= 0:
+            continue
+        if selected_job and selected_job != 'all':
+            if selected_job.lower() in str(position).lower() and percentage >= threshold:
+                return True
+        else:
+            if percentage >= threshold:
+                return True
+    return False
+
+
 def _get_filtered_cvs(request):
-    """Helper function to get filtered CVs based on request parameters from POST or GET."""
-    # Try POST first (for bulk actions), then fall back to GET (for page loads)
+    """Helper function to get company-scoped, filtered CVs based on request parameters."""
     selected_job = request.POST.get('filter', request.GET.get('filter', 'all'))
     selected_filter = request.POST.get('type', request.GET.get('type', 'all'))
-    
-    # Base queryset
-    cvs = get_user_cvs_queryset(request.user)
-    
-    # Apply filters
+
+    cvs = get_user_cvs_queryset(request.user).select_related(
+        'user', 'job_requirement', 'job_requirement__company', 'analysis'
+    )
+
     if selected_job and selected_job != 'all':
         cvs = cvs.filter(job_requirement__title__icontains=selected_job)
-    
-    # Apply status filter
-    if selected_filter == 'cocok':
-        cvs = cvs.filter(status='completed')
-    elif selected_filter == 'kurang':
-        cvs = cvs.exclude(status='completed')
-    
+
+    if selected_filter in ('cocok', 'kurang', 'kurang_cocok'):
+        want_match = selected_filter == 'cocok'
+        matching_ids = [
+            cv.id for cv in cvs if _cv_meets_match_threshold(cv, selected_job) == want_match
+        ]
+        cvs = cvs.filter(id__in=matching_ids)
+
     return cvs
 
 @login_required
+@require_POST
 def bulk_approve(request):
-    if request.method == 'POST':
-        try:
-            cvs = _get_filtered_cvs(request).filter(status='menunggu')
-            updated = cvs.update(status='diterima')
-            messages.success(request, f'Berhasil menyetujui {updated} CV')
-        except Exception as e:
-            logger.error(f"Error in bulk_approve: {str(e)}")
-            messages.error(request, 'Terjadi kesalahan saat menyetujui CV')
+    try:
+        cvs_qs = _get_filtered_cvs(request).filter(status='menunggu')
+        cvs_list = list(cvs_qs)
+        cv_ids = [cv.id for cv in cvs_list]
+        updated = users_UploadedCV.objects.filter(id__in=cv_ids, status='menunggu').update(status='diterima')
+
+        notifications = []
+        affected_companies = set()
+        for cv in cvs_list:
+            if cv.job_requirement and cv.job_requirement.company:
+                affected_companies.add(cv.job_requirement.company)
+            if cv.user:
+                job_title = cv.job_requirement.title if cv.job_requirement else 'posisi yang dilamar'
+                company_name = (
+                    cv.job_requirement.company.company_name
+                    if cv.job_requirement and cv.job_requirement.company
+                    else 'perusahaan'
+                )
+                notifications.append(
+                    Notification(
+                        user=cv.user,
+                        title="CV Anda Diterima",
+                        message=f"Selamat! CV Anda untuk posisi {job_title} telah diterima oleh {company_name}.",
+                        notification_type=Notification.NotificationType.APPROVAL,
+                    )
+                )
+        if notifications:
+            Notification.objects.bulk_create(notifications)
+
+        if affected_companies:
+            for comp in affected_companies:
+                _invalidate_dashboard_cache(request.user, comp)
+        else:
+            _invalidate_dashboard_cache(request.user)
+
+        messages.success(request, f'Berhasil menyetujui {updated} CV')
+    except Exception as e:
+        logger.error(f"Error in bulk_approve: {str(e)}")
+        messages.error(request, 'Terjadi kesalahan saat menyetujui CV')
     return redirect('admins:list_dashboard_admins')
 
 @login_required
+@require_POST
 def bulk_reject(request):
-    if request.method == 'POST':
-        try:
-            cvs = _get_filtered_cvs(request).filter(status='menunggu')
-            updated = cvs.update(status='ditolak')
-            messages.success(request, f'Berhasil menolak {updated} CV')
-        except Exception as e:
-            logger.error(f"Error in bulk_reject: {str(e)}")
-            messages.error(request, 'Terjadi kesalahan saat menolak CV')
+    try:
+        cvs_qs = _get_filtered_cvs(request).filter(status='menunggu')
+        cvs_list = list(cvs_qs)
+        cv_ids = [cv.id for cv in cvs_list]
+        updated = users_UploadedCV.objects.filter(id__in=cv_ids, status='menunggu').update(status='ditolak')
+
+        notifications = []
+        affected_companies = set()
+        for cv in cvs_list:
+            if cv.job_requirement and cv.job_requirement.company:
+                affected_companies.add(cv.job_requirement.company)
+            if cv.user:
+                job_title = cv.job_requirement.title if cv.job_requirement else 'posisi yang dilamar'
+                company_name = (
+                    cv.job_requirement.company.company_name
+                    if cv.job_requirement and cv.job_requirement.company
+                    else 'perusahaan'
+                )
+                notifications.append(
+                    Notification(
+                        user=cv.user,
+                        title="CV Anda Ditolak",
+                        message=f"Sayang sekali, CV Anda untuk posisi {job_title} telah ditolak oleh {company_name}.",
+                        notification_type=Notification.NotificationType.REJECTION,
+                    )
+                )
+        if notifications:
+            Notification.objects.bulk_create(notifications)
+
+        if affected_companies:
+            for comp in affected_companies:
+                _invalidate_dashboard_cache(request.user, comp)
+        else:
+            _invalidate_dashboard_cache(request.user)
+
+        messages.success(request, f'Berhasil menolak {updated} CV')
+    except Exception as e:
+        logger.error(f"Error in bulk_reject: {str(e)}")
+        messages.error(request, 'Terjadi kesalahan saat menolak CV')
     return redirect('admins:list_dashboard_admins')
 
 @login_required
+@require_POST
 def bulk_delete(request):
-    if request.method == 'POST':
-        try:
-            # Only delete CVs that have been responded to (diterima or ditolak)
-            cvs = _get_filtered_cvs(request).filter(status__in=['diterima', 'ditolak'])
-            count = cvs.count()
-            cvs.delete()
-            messages.success(request, f'Berhasil menghapus {count} CV yang sudah direspon')
-        except Exception as e:
-            logger.error(f"Error in bulk_delete: {str(e)}")
-            messages.error(request, 'Terjadi kesalahan saat menghapus CV')
+    try:
+        # Only delete CVs that have been responded to (diterima or ditolak)
+        cvs = _get_filtered_cvs(request).filter(status__in=['diterima', 'ditolak'])
+        affected_companies = {
+            cv.job_requirement.company
+            for cv in cvs
+            if cv.job_requirement and cv.job_requirement.company
+        }
+        count = cvs.count()
+        cvs.delete()
+
+        if affected_companies:
+            for comp in affected_companies:
+                _invalidate_dashboard_cache(request.user, comp)
+        else:
+            _invalidate_dashboard_cache(request.user)
+
+        messages.success(request, f'Berhasil menghapus {count} CV yang sudah direspon')
+    except Exception as e:
+        logger.error(f"Error in bulk_delete: {str(e)}")
+        messages.error(request, 'Terjadi kesalahan saat menghapus CV')
     return redirect('admins:list_dashboard_admins')

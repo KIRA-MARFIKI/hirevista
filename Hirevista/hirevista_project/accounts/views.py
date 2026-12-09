@@ -55,17 +55,25 @@ def admins_form(request):
     if request.method == 'POST':
         form = AdminRegistrationForm(request.POST)
         if form.is_valid():
-            user = form.save(commit=False)
-            user.role = Role.COMPANY_ADMIN
-            company = Company.objects.create(
-                company_name=form.cleaned_data['company_name'],
-                description=form.cleaned_data['description']
-            )
-            user.company = company
-            user.save()
+            company_name = (form.cleaned_data.get('company_name') or '').strip()
+            if company_name and Company.objects.filter(company_name__iexact=company_name).exists():
+                form.add_error('company_name', _('Nama perusahaan sudah terdaftar.'))
+                messages.error(request, _('Nama perusahaan sudah terdaftar.'))
+            else:
+                user = form.save(commit=False)
+                user.role = Role.COMPANY_ADMIN
+                if company_name:
+                    company = Company.objects.create(
+                        company_name=company_name,
+                        description=form.cleaned_data.get('description', ''),
+                    )
+                    user.company = company
+                user.save()
 
-            messages.success(request, _('Pendaftaran berhasil! Silakan login.'))
-            return redirect('accounts:login')
+                messages.success(request, _('Pendaftaran berhasil! Silakan login.'))
+                return redirect('accounts:login')
+        else:
+            messages.error(request, _('Terdapat kesalahan pada form. Silakan cek kembali.'))
     else:
         form = AdminRegistrationForm()
     return render(request, 'accounts/admins_form.html', {'form': form})
@@ -73,8 +81,7 @@ def admins_form(request):
 
 def redirect_after_login(user):
     if not hasattr(user, 'role'):
-        from django.urls import reverse
-        return redirect(reverse('dashboard'))
+        return redirect('users:dashboard')
     if user.role == Role.SUPER_ADMIN or user.is_superuser:
         return redirect('admins:dashboard')
     elif user.role == Role.COMPANY_ADMIN:

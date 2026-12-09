@@ -209,11 +209,11 @@ class AdminCVUploadForm(forms.ModelForm):
         widgets = {
             'file': forms.FileInput(attrs={
                 'class': 'block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 dark:text-gray-400 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400',
-                'accept': '.pdf,.doc,.docx,image/*'
+                'accept': '.pdf,.docx,.doc'
             })
         }
         help_texts = {
-            'file': 'Unggah file CV (PDF, DOC, DOCX, atau gambar)'
+            'file': 'Unggah file CV (PDF atau DOCX)'
         }
 
     def __init__(self, *args, **kwargs):
@@ -226,11 +226,11 @@ class AdminCVUploadForm(forms.ModelForm):
             if file.size > 5 * 1024 * 1024:  # 5MB limit
                 raise forms.ValidationError("Ukuran file terlalu besar. Maksimal 5MB.")
             
-            # Validasi tipe file
-            valid_extensions = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png']
+            # Validasi tipe file (selaras dengan FileExtensionValidator di CVUpload.file)
+            valid_extensions = ['.pdf', '.docx', '.doc']
             ext = os.path.splitext(file.name)[1].lower()
             if ext not in valid_extensions:
-                raise forms.ValidationError("Format file tidak didukung. Gunakan PDF, DOC, DOCX, atau gambar.")
+                raise forms.ValidationError("Format file tidak didukung. Gunakan file PDF atau DOCX.")
             
             # Validasi nama file
             if len(file.name) > 100:

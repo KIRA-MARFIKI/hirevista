@@ -176,8 +176,8 @@ class CVUpload(models.Model):
     uploaded_at = models.DateTimeField(_('Waktu Unggah'), auto_now_add=True)
 
     def __str__(self):
-        user_info = self.user.username if self.user else 'Anonim'
-        return f"CV #{self.id} oleh {user_info}"
+        user_info = (self.user.full_name or self.user.email) if self.user else 'Anonim'
+        return f"CV #{self.id or 'baru'} oleh {user_info}"
 
 # Model Hasil Parsing CV
 class ParsedResume(models.Model):
@@ -227,19 +227,31 @@ class ParsedResume(models.Model):
     @classmethod
     def create_from_parsed_data(cls, cv_upload, parsed_data, role=ProcessingRole.ADMIN):
         """
-        Create or update a ParsedResume instance from parsed data
+        Create or update a ParsedResume instance from parsed data.
+        Supports both English keys from parse_resume() and legacy Indonesian keys.
         """
+        data = parsed_data or {}
+        full_name = data.get('full_name') or data.get('nama_lengkap') or ''
+        address = data.get('address') or data.get('alamat') or ''
+        linkedin = data.get('linkedin') or None
+        emails = data.get('emails') if data.get('emails') is not None else data.get('email', [])
+        phones = data.get('phones') if data.get('phones') is not None else data.get('phone', [])
+        if isinstance(emails, str):
+            emails = [emails] if emails else []
+        if isinstance(phones, str):
+            phones = [phones] if phones else []
+
         parsed_resume, created = cls.objects.update_or_create(
             upload=cv_upload,
             defaults={
                 'role': role,
-                'full_name': parsed_data.get('nama_lengkap', ''),
-                'address': parsed_data.get('alamat', ''),
-                'linkedin': parsed_data.get('linkedin', ''),
-                'emails': parsed_data.get('emails', []),
-                'phones': parsed_data.get('phones', []),
-                'extracted_text': parsed_data.get('extracted_text', ''),
-                'raw_parsed_data': parsed_data,
+                'full_name': full_name,
+                'address': address,
+                'linkedin': linkedin,
+                'emails': emails,
+                'phones': phones,
+                'extracted_text': data.get('extracted_text', ''),
+                'raw_parsed_data': data,
                 'is_enhanced': False  # Will be set to True after AI enhancement
             }
         )
@@ -247,14 +259,20 @@ class ParsedResume(models.Model):
     
     def enhance_with_ai(self, ai_enhanced_data):
         """
-        Update the parsed resume with AI-enhanced data
+        Update the parsed resume with AI-enhanced data.
+        Supports both English and Indonesian keys.
         """
-        self.full_name = ai_enhanced_data.get('nama_lengkap', self.full_name)
-        self.address = ai_enhanced_data.get('alamat', self.address)
-        self.linkedin = ai_enhanced_data.get('linkedin', self.linkedin)
-        self.emails = ai_enhanced_data.get('emails', self.emails)
-        self.phones = ai_enhanced_data.get('phones', self.phones)
-        self.raw_parsed_data = ai_enhanced_data
+        data = ai_enhanced_data or {}
+        self.full_name = data.get('full_name') or data.get('nama_lengkap') or self.full_name
+        self.address = data.get('address') or data.get('alamat') or self.address
+        self.linkedin = data.get('linkedin') or self.linkedin
+        emails = data.get('emails') if data.get('emails') is not None else data.get('email')
+        phones = data.get('phones') if data.get('phones') is not None else data.get('phone')
+        if emails is not None:
+            self.emails = emails
+        if phones is not None:
+            self.phones = phones
+        self.raw_parsed_data = data
         self.is_enhanced = True
         self.save(update_fields=[
             'full_name', 'address', 'linkedin', 'emails', 
@@ -324,7 +342,8 @@ class Notification(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f"Notifikasi untuk {self.user.username}: {self.title}"
+        user_info = (self.user.full_name or self.user.email) if self.user else 'Anonim'
+        return f"Notifikasi untuk {user_info}: {self.title}"
 
 # === admins/models.py BAGIAN CONTACT INFO ===
 class CompanyContactInfo(models.Model):
@@ -388,4 +407,5 @@ class Feedback(models.Model):
         verbose_name_plural = 'Umpan Balik'
 
     def __str__(self):
-        return f"Umpan Balik dari {self.user.username} - Rating: {self.rating}"
+        user_info = (self.user.full_name or self.user.email) if self.user else 'Anonim'
+        return f"Umpan Balik dari {user_info} - Rating: {self.rating}"

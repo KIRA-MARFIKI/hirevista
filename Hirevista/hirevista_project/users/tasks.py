@@ -12,9 +12,9 @@ from .gen_ai_chain import CVAnalyzer
 logger = logging.getLogger(__name__)
 
 @shared_task
-def process_cv_task(upload_id: int):
+def process_cv_task(upload_id: int, source_model: str = 'users_uploaded_cv'):
     """
-    Process CV upload for both user and admin roles.
+    Process CV upload for a specific source table without cross-table ID fallback.
     
     ALUR PROSES:
     1. OCR - Extract text from PDF/Image
@@ -23,28 +23,35 @@ def process_cv_task(upload_id: int):
     4. Gen AI Chain - Analyze and generate insights
     
     Args:
-        upload_id: ID of the CVUpload or users_UploadedCV instance
+        upload_id: ID of the users_UploadedCV or CVUpload instance
+        source_model: Explicit table selector ('users_uploaded_cv' or 'cv_upload')
     """
     start_time = time.time()
-    logger.info(f" MEMULAI PROSES ANALISIS CV - ID: {upload_id}")
+    logger.info(f" MEMULAI PROSES ANALISIS CV - ID: {upload_id} (source={source_model})")
     
     try:
-        # Try to get the upload from users_UploadedCV (user uploads)
-        try:
-            cv_upload = users_UploadedCV.objects.get(id=upload_id)
-            is_admin_upload = False
-            role = CVUpload.ProcessingRole.USER
-            logger.info(f" CV Pengguna ditemukan - ID: {upload_id}, User: {cv_upload.user.username if cv_upload.user else 'Unknown'}")
-        except users_UploadedCV.DoesNotExist:
-            # If not found in users_UploadedCV, try CVUpload (admin uploads)
+        if source_model == 'cv_upload':
             try:
                 cv_upload = CVUpload.objects.get(id=upload_id)
                 is_admin_upload = True
                 role = cv_upload.role or CVUpload.ProcessingRole.ADMIN
                 logger.info(f" CV Admin ditemukan - ID: {upload_id}, Role: {role}")
             except CVUpload.DoesNotExist:
-                logger.error(f" CV dengan ID {upload_id} tidak ditemukan di database")
+                logger.error(f" CVUpload dengan ID {upload_id} tidak ditemukan di database")
                 return
+        elif source_model == 'users_uploaded_cv':
+            try:
+                cv_upload = users_UploadedCV.objects.get(id=upload_id)
+                is_admin_upload = False
+                role = CVUpload.ProcessingRole.USER
+                user_label = (cv_upload.user.email or cv_upload.user.full_name) if cv_upload.user else 'Unknown'
+                logger.info(f" CV Pengguna ditemukan - ID: {upload_id}, User: {user_label}")
+            except users_UploadedCV.DoesNotExist:
+                logger.error(f" users_UploadedCV dengan ID {upload_id} tidak ditemukan di database")
+                return
+        else:
+            logger.error(f" source_model tidak valid: {source_model}")
+            return
 
         # Update status to processing
         cv_upload.status = 'processing' if not is_admin_upload else CVUpload.Status.PROCESSING

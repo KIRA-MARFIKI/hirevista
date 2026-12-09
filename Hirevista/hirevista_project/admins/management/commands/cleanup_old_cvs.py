@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta
-from admins.models import UserCV
+from users.models import users_UploadedCV
 from django.db.models import F
 
 class Command(BaseCommand):
@@ -11,7 +11,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('Starting CV cleanup process...'))
 
         # Get all CVs that have an associated analysis and job requirement
-        cvs_to_check = UserCV.objects.exclude(analysis__isnull=True).exclude(job_requirement__isnull=True).order_by(
+        cvs_to_check = users_UploadedCV.objects.exclude(analysis__isnull=True).exclude(job_requirement__isnull=True).order_by(
             'user_id', 'job_requirement_id', '-analysis__top1_percentage', '-uploaded_at'
         )
 
@@ -30,7 +30,7 @@ class Command(BaseCommand):
         # Now, find all CVs that are NOT in our 'kept' list and are older than 24 hours
         twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
 
-        cvs_to_delete = UserCV.objects.exclude(id__in=kept_cvs_ids).filter(
+        cvs_to_delete = users_UploadedCV.objects.exclude(id__in=kept_cvs_ids).filter(
             uploaded_at__lt=twenty_four_hours_ago
         )
 
@@ -38,6 +38,12 @@ class Command(BaseCommand):
         delete_count = cvs_to_delete.count()
 
         if delete_count > 0:
+            for cv in cvs_to_delete:
+                if cv.cv_file:
+                    try:
+                        cv.cv_file.delete(save=False)
+                    except Exception:
+                        pass
             cvs_to_delete.delete()
             self.stdout.write(self.style.SUCCESS(f'Successfully deleted {delete_count} old duplicate CV(s).'))
         else:
