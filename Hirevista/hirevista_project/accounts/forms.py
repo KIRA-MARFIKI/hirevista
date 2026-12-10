@@ -10,14 +10,14 @@ class UserRegistrationForm(UserCreationForm):
     full_name = forms.CharField(
         label=_("Nama Lengkap"),
         widget=forms.TextInput(attrs={
-            'class': 'w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            'class': 'hv-field-dark',
             'placeholder': _('Nama Lengkap')
         })
     )
     email = forms.EmailField(
         label=_("Email"),
         widget=forms.EmailInput(attrs={
-            'class': 'w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            'class': 'hv-field-dark',
             'placeholder': _('Alamat Email')
         })
     )
@@ -26,7 +26,7 @@ class UserRegistrationForm(UserCreationForm):
         choices=[('', _('Pilih Jenis Kelamin'))] + list(Gender.choices),
         required=False,
         widget=forms.Select(attrs={
-            'class': 'w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500'
+            'class': 'hv-field-dark'
         })
     )
     date_of_birth = forms.DateField(
@@ -34,7 +34,7 @@ class UserRegistrationForm(UserCreationForm):
         required=False,
         initial=date.today(),
         widget=forms.DateInput(attrs={
-            'class': 'w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            'class': 'hv-field-dark',
             'type': 'date',
             'placeholder': _('Pilih Tanggal Lahir')
         })
@@ -42,14 +42,14 @@ class UserRegistrationForm(UserCreationForm):
     password1 = forms.CharField(
         label=_("Password"),
         widget=forms.PasswordInput(attrs={
-            'class': 'w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            'class': 'hv-field-dark',
             'placeholder': _('Password')
         }),
     )
     password2 = forms.CharField(
         label=_("Confirm Password"),
         widget=forms.PasswordInput(attrs={
-            'class': 'w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500',
+            'class': 'hv-field-dark',
             'placeholder': _('Confirm Password')
         }),
     )

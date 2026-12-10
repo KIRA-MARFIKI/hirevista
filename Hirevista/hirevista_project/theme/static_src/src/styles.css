@@ -1,10 +1,373 @@
 @import "tailwindcss";
 
-/**
-  * A catch-all path to Django template files, JavaScript, and Python files
-  * that contain Tailwind CSS classes and will be scanned by Tailwind to generate the final CSS file.
-  *
-  * If your final CSS file is not being updated after code changes, you may want to broaden or narrow
-  * the scope of this path.
-  */
-@source "../../../**/*.{html,py,js}";
+/* Explicit, tightly-scoped Tailwind v4 content sources (excludes env/, node_modules/, staticfiles/) */
+@source "../../../accounts/templates/**/*.html";
+@source "../../../accounts/forms.py";
+@source "../../../users/templates/**/*.html";
+@source "../../../users/forms.py";
+@source "../../../admins/templates/**/*.html";
+@source "../../../admins/forms.py";
+@source "../../templates/**/*.html";
+@source "./js/**/*.js";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --color-brand-950: #1e1b4b;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+
+  /* Explicit interactive cursor affordances */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"],
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Accessible keyboard focus ring */
+  :focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: 2px;
+  }
+
+  /* Subtle custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.35);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 102, 241, 0.55);
+  }
+}
+
+@layer components {
+  /* Bulletproof Dark Slate Sticky Header (immune to color-mix/opacity quirks) */
+  .hv-navbar {
+    background-color: #020617;
+    background-color: rgba(2, 6, 23, 0.96);
+    border-bottom: 1px solid #1e293b;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  /* Scroll Reading Progress Bar */
+  .hv-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: #6366f1;
+    transform-origin: left center;
+    transform: scaleX(0);
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  /* Scroll-Driven Expansion Stage */
+  .hv-expand-frame {
+    will-change: transform, clip-path;
+    overflow: hidden;
+  }
+
+  /* Masked Editorial Text Line Wrapper */
+  .hv-mask-line {
+    display: block;
+    overflow: hidden;
+  }
+
+  /* Crisp Light Card Surface (never transition-all on GSAP elements) */
+  .hv-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  /* Crisp Dark Card Surface */
+  .hv-card-dark {
+    background-color: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 1rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  /* Tactile Pointer-Tracking Indigo Spotlight (matte at rest, illuminated on pointer hover) */
+  .hv-card-spotlight {
+    position: relative;
+    overflow: hidden;
+  }
+  .hv-card-spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    background: radial-gradient(
+      320px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(79, 70, 229, 0.09),
+      transparent 68%
+    );
+    z-index: 0;
+  }
+  .hv-card-dark.hv-card-spotlight::before {
+    background: radial-gradient(
+      300px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(99, 102, 241, 0.16),
+      transparent 68%
+    );
+  }
+  .hv-card-spotlight:hover::before {
+    opacity: 1;
+  }
+  .hv-card-spotlight > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Unified Light & Dark Form Inputs */
+  .hv-field {
+    display: block;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .hv-field::placeholder {
+    color: #64748b;
+  }
+  .hv-field:focus,
+  .hv-field:focus-visible {
+    outline: none;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+  }
+
+  .hv-field-dark {
+    display: block;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.75rem;
+    border: 1px solid #334155;
+    background-color: rgba(2, 6, 23, 0.8);
+    color: #f1f5f9;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .hv-field-dark::placeholder {
+    color: #94a3b8;
+  }
+  .hv-field-dark:focus,
+  .hv-field-dark:focus-visible {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  }
+  .hv-field-dark option {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+
+  /* Tactile Primary & Secondary Buttons (GSAP handles scale press/release) */
+  .hv-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 0.75rem;
+    background-color: #4f46e5;
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  .hv-btn-primary:hover:not(:disabled) {
+    background-color: #4338ca;
+  }
+  .hv-btn-primary:disabled {
+    opacity: 0.5;
+  }
+
+  .hv-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.25rem;
+    border-radius: 0.75rem;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+  }
+  .hv-btn-secondary:hover:not(:disabled) {
+    background-color: #f8fafc;
+    border-color: #94a3b8;
+  }
+
+  /* Reusable Star Rating Widget (Candidate + Admin Feedback) */
+  .star-rating {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  .star-rating input[type="radio"] {
+    display: none;
+  }
+  .star-rating label {
+    cursor: pointer;
+    color: #94a3b8;
+    transition: color 0.15s ease-in-out, transform 0.15s ease-in-out;
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+  .star-rating label:hover,
+  .star-rating label:hover ~ label,
+  .star-rating input[type="radio"]:checked ~ label {
+    color: #f59e0b;
+  }
+  .star-rating label:hover {
+    transform: scale(1.1);
+  }
+
+  /* Dropzone active highlight */
+  .hv-dropzone-active {
+    border-color: #4f46e5 !important;
+    background-color: #eef2ff !important;
+  }
+
+  /* Hide horizontal scrollbar on snap carousel */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Flash message container */
+  .flash-message-container {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 60;
+    width: calc(100% - 2.5rem);
+    max-width: 24rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    pointer-events: none;
+  }
+  .flash-message-container > * {
+    pointer-events: auto;
+  }
+
+  /* Toast animation utilities */
+  @keyframes hvFadeInDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hvFadeOutUp {
+    from { opacity: 1; transform: translateY(0); }
+    to { opacity: 0; transform: translateY(-10px); }
+  }
+  .animate-fade-in-down {
+    animation: hvFadeInDown 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  .animate-fade-out-up {
+    animation: hvFadeOutUp 0.28s ease-in forwards;
+  }
+
+  /* Legacy Bootstrap .form-control fallback styling for any Django form widget using it */
+  .form-control {
+    display: block;
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    color: #0f172a;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .form-control:focus {
+    outline: none;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
+  }
+}
+
+/* Reduced-motion safeguard */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hv-scroll-progress {
+    display: none;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

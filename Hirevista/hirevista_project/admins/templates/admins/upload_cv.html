@@ -1,228 +1,160 @@
-<!--admins/templates/admins/upload_cv.html-->
+<!-- admins/templates/admins/upload_cv.html -->
 {% extends 'base_admins.html' %}
 {% load static %}
-{% block title %}Upload CV - Hi!reVista{% endblock %}
+
+{% block title %}Unggah Contoh CV | HireVista{% endblock %}
+{% block header_title %}Unggah Contoh CV{% endblock %}
+
 {% block content %}
-<div class="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-    <!-- Loading Screen -->
-    <div id="loading-screen" class="fixed inset-0 bg-white z-50 flex items-center justify-center hidden">
-        <div class="text-center">
-        <div class="w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <h2 class="text-xl font-semibold text-gray-800 mb-2">Sedang menganalisis CV Anda</h2>
-        <p id="loading-percent" class="text-lg text-indigo-600">0%</p>
+<div class="max-w-3xl mx-auto" data-gsap="hero">
+    <!-- Submission Overlay -->
+    <div id="loading-screen" role="status" aria-live="polite"
+         class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 p-8 max-w-sm w-full text-center">
+            <div class="w-14 h-14 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <h2 class="text-lg font-display font-bold text-slate-900 mb-1">Mengunggah &amp; Memproses CV</h2>
+            <p class="text-xs text-slate-500">Mohon tunggu sebentar, dokumen sedang dikirim untuk ekstraksi.</p>
         </div>
     </div>
 
-    <div class="max-w-3xl mx-auto">
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900">Unggah CV Baru</h1>
-            <p class="mt-2 text-sm text-gray-600">
-                Unggah file CV dalam format PDF, DOC, DOCX, JPG, atau PNG (maks. {{ max_file_size|filesizeformat }})
-            </p>
+    <div data-gsap-item class="flex items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 tracking-tight">Unggah Contoh CV</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Format PDF atau DOCX (maks. {{ max_file_size|default:5242880|filesizeformat }}).</p>
         </div>
+        <a href="{% url 'admins:cv_list' %}"
+           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors">
+            <i class="bx bx-arrow-back text-base"></i> Kembali
+        </a>
+    </div>
 
-        <!-- Upload Form -->
-        <div class="bg-white shadow overflow-hidden sm:rounded-lg">
-            <form id="cv-upload-form" method="POST" enctype="multipart/form-data" class="space-y-6 p-6">
-                {% csrf_token %}
+    <div data-gsap-item class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-6 sm:p-8">
+        <form id="cv-upload-form" method="POST" enctype="multipart/form-data" class="space-y-6">
+            {% csrf_token %}
 
-                <!-- File Input Dropzone -->
-                <div class="space-y-2">
-                    <div class="flex items-center justify-center w-full">
-                        <label for="cv_file" 
-                               class="flex flex-col items-center justify-center w-full h-64 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors select-none"
-                               id="dropZone">
-                            <div class="flex flex-col items-center justify-center pt-5 pb-6 px-4 text-center" id="uploadArea">
-                                <i class='bx bx-cloud-upload text-4xl text-gray-400 mb-3'></i>
-                                <p class="mb-2 text-sm text-gray-500">
-                                    <span class="font-semibold">Klik untuk mengunggah</span> atau seret dan lepas file
-                                </p>
-                                <p class="text-xs text-gray-500">
-                                    {{ allowed_extensions }} (maks. {{ max_file_size|filesizeformat }})
-                                </p>
-                            </div>
-                            
-                            <input id="cv_file" 
-                                   name="file" 
-                                   type="file" 
-                                   class="hidden" 
-                                   accept="{{ allowed_extensions_list|join:',' }}"
-                                   onchange="handleFileUpload()"
-                                   required>
-                        </label>
-                    </div>
-
-                    <!-- File Info -->
-                    <div id="file-info" class="hidden mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center space-x-3">
-                                <i class='bx bx-file text-2xl text-blue-500'></i>
-                                <div>
-                                    <p id="file-name" class="text-sm font-medium text-gray-900 truncate max-w-xs"></p>
-                                    <p id="file-size" class="text-xs text-gray-500"></p>
-                                </div>
-                            </div>
-                            <button type="button" 
-                                    class="text-gray-400 hover:text-red-500"
-                                    onclick="resetFileInput()">
-                                <i class='bx bx-x text-xl'></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- PDF Preview -->
-                    <div id="pdf-preview" class="mt-4 hidden">
-                        <h4 class="text-sm font-medium text-gray-700 mb-2">Pratinjau:</h4>
-                        <iframe id="pdf-frame" class="w-full h-96 border border-gray-300 rounded-lg"></iframe>
-                    </div>
-                </div>
-
-                <!-- Action Buttons -->
-                <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
-                    <a href="{% url 'admins:cv_list' %}" class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
-                        Batal
-                    </a>
-                    <button type="submit" id="upload-btn" disabled class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed">
-                        <span class="flex items-center">
-                            <i class='bx bx-upload mr-2'></i>
-                            <span>Unggah CV</span>
+            <div>
+                <label for="cv_file" id="dropZone"
+                       class="flex flex-col items-center justify-center w-full h-60 border-2 border-slate-300 border-dashed rounded-2xl cursor-pointer bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-500 transition-colors select-none">
+                    <div class="flex flex-col items-center justify-center px-6 text-center" id="uploadArea">
+                        <span class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3">
+                            <i class="bx bx-cloud-upload text-3xl"></i>
                         </span>
-                    </button>
+                        <p class="text-sm font-semibold text-slate-800 mb-1">Klik untuk memilih file atau seret ke sini</p>
+                        <p class="text-xs text-slate-500">
+                            {{ allowed_extensions|default:"PDF, DOCX" }} &middot; Maks. {{ max_file_size|default:5242880|filesizeformat }}
+                        </p>
+                    </div>
+                    <input id="cv_file" name="file" type="file" class="hidden"
+                           accept=".pdf,.docx" required>
+                </label>
+
+                <div id="file-info" class="hidden mt-4 p-4 bg-indigo-50/60 rounded-xl border border-indigo-200">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                                <i class="bx bxs-file-doc text-2xl"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p id="file-name" class="text-sm font-semibold text-slate-900 truncate"></p>
+                                <p id="file-size" class="text-xs text-slate-600"></p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="resetFileInput()" aria-label="Hapus file terpilih"
+                                class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                            <i class="bx bx-trash text-xl"></i>
+                        </button>
+                    </div>
                 </div>
-            </form>
-        </div>
+
+                <div id="pdf-preview" class="mt-4 hidden">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Pratinjau PDF</h4>
+                    <iframe id="pdf-frame" title="Pratinjau PDF" class="w-full h-96 border border-slate-200 rounded-xl bg-white"></iframe>
+                </div>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-4 border-t border-slate-100">
+                <a href="{% url 'admins:cv_list' %}"
+                   class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold text-center transition-colors">
+                    Batal
+                </a>
+                <button type="submit" id="upload-btn" disabled
+                        class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer">
+                    <i class="bx bx-upload text-lg"></i> Unggah CV
+                </button>
+            </div>
+        </form>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 function handleFileUpload() {
     const fileInput = document.getElementById('cv_file');
     const file = fileInput.files[0];
-    
-    if (file) {
-        const fileName = document.getElementById('file-name');
-        const fileSize = document.getElementById('file-size');
-        const fileInfo = document.getElementById('file-info');
-        const pdfPreview = document.getElementById('pdf-preview');
-        const uploadBtn = document.getElementById('upload-btn');
-        const uploadArea = document.getElementById('uploadArea');
-        const dropZone = document.getElementById('dropZone');
-        
-        // Update file info
-        fileName.textContent = file.name;
-        fileSize.textContent = `${(file.size / 1024).toFixed(2)} KB`;
-        fileInfo.classList.remove('hidden');
-        
-        // Hide upload area and dropZone
-        uploadArea.classList.add('hidden');
-        dropZone.style.display = 'none'; // Sembunyikan dropZone
-        
-        // Enable upload button
-        uploadBtn.disabled = false;
-        
-        // Show PDF preview if PDF file
-        if (file.type === 'application/pdf') {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const pdfFrame = document.getElementById('pdf-frame');
-                pdfFrame.src = e.target.result;
-                pdfPreview.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
-        } else {
-            // Hide PDF preview for non-PDF files
-            pdfPreview.classList.add('hidden');
-        }
+    if (!file) return;
+
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = `${(file.size / 1024).toFixed(1)} KB`;
+    document.getElementById('file-info').classList.remove('hidden');
+    document.getElementById('dropZone').classList.add('hidden');
+    document.getElementById('upload-btn').disabled = false;
+
+    const pdfPreview = document.getElementById('pdf-preview');
+    if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('pdf-frame').src = e.target.result;
+            pdfPreview.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+    } else {
+        pdfPreview.classList.add('hidden');
     }
 }
 
 function resetFileInput() {
     const fileInput = document.getElementById('cv_file');
-    const fileInfo = document.getElementById('file-info');
-    const uploadArea = document.getElementById('uploadArea');
-    const pdfPreview = document.getElementById('pdf-preview');
-    const uploadBtn = document.getElementById('upload-btn');
-    const dropZone = document.getElementById('dropZone');
-    
     fileInput.value = '';
-    fileInfo.classList.add('hidden');
-    uploadArea.classList.remove('hidden');
-    pdfPreview.classList.add('hidden');
-    uploadBtn.disabled = true;
-    dropZone.style.display = 'flex'; // Tampilkan kembali dropZone
+    document.getElementById('file-info').classList.add('hidden');
+    document.getElementById('pdf-preview').classList.add('hidden');
+    document.getElementById('pdf-frame').src = '';
+    document.getElementById('dropZone').classList.remove('hidden');
+    document.getElementById('upload-btn').disabled = true;
 }
 
-// Drag & Drop Events
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('cv_file');
-    
-    // Prevent default drag behaviors
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt =>
+    const form = document.getElementById('cv-upload-form');
+    const loadingScreen = document.getElementById('loading-screen');
+
+    fileInput.addEventListener('change', handleFileUpload);
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
         dropZone.addEventListener(evt, e => {
             e.preventDefault();
             e.stopPropagation();
-        })
-    );
-    
-    // Highlight drop zone when dragging over
-    ['dragenter', 'dragover'].forEach(evt =>
-        dropZone.addEventListener(evt, () => dropZone.classList.add('border-blue-500', 'bg-blue-50'))
-    );
-    
-    // Remove highlight when drag leaves or drops
-    ['dragleave', 'drop'].forEach(evt =>
-        dropZone.addEventListener(evt, () => dropZone.classList.remove('border-blue-500', 'bg-blue-50'))
-    );
-    
-    // Handle dropped files
+            if (evt === 'dragenter' || evt === 'dragover') dropZone.classList.add('hv-dropzone-active');
+            else dropZone.classList.remove('hv-dropzone-active');
+        });
+    });
+
     dropZone.addEventListener('drop', e => {
-        const dt = e.dataTransfer;
-        const files = dt.files;
-        if (files.length) {
-            fileInput.files = files;
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
             handleFileUpload();
         }
     });
-});
-document.addEventListener('DOMContentLoaded', function () {
-  const form = document.getElementById('cv-upload-form');
-  const loadingScreen = document.getElementById('loading-screen');
-  const loadingPercent = document.getElementById('loading-percent');
 
-  form.addEventListener('submit', function (e) {
-    e.preventDefault(); // Cegah submit langsung
-
-    const fileInput = document.querySelector('input[type="file"]');
-
-    if (!fileInput.files.length) {
-      alert("Silakan pilih file CV terlebih dahulu.");
-      return;
-    }
-
-    // Tampilkan loading screen
-    loadingScreen.classList.remove('hidden');
-
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += Math.floor(Math.random() * 5) + 1; // Naik acak antara 1-5%
-      if (progress >= 95) { // Berhenti di 95% untuk menunggu submit
-        progress = 95;
-        clearInterval(interval);
-      }
-      loadingPercent.textContent = `${progress}%`;
-    }, 200); // Sedikit dipercepat
-
-    // Tunggu sebentar lalu submit form sesungguhnya
-    setTimeout(() => {
-        loadingPercent.textContent = `100%`;
-        // Tunda submit sedikit agar user bisa melihat 100%
-        setTimeout(() => {
-           form.submit(); // Kirim form setelah simulasi selesai
-        }, 500);
-    }, 5000); // Total waktu simulasi sekitar 5 detik
-  });
+    form.addEventListener('submit', function(e) {
+        if (!fileInput.files.length) {
+            e.preventDefault();
+            return;
+        }
+        loadingScreen.classList.remove('hidden');
+        loadingScreen.classList.add('flex');
+    });
 });
 </script>
 {% endblock %}

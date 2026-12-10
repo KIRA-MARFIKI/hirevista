@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+  <defs>
+    <linearGradient id="hvLogoGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="40" height="40" rx="11" fill="url(#hvLogoGrad)"/>
+  <path d="M15 15V33M33 15V33M15 24H33" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33" cy="15" r="2.6" fill="#C7D2FE"/>
+  <text x="56" y="31" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="24" font-weight="800" fill="#0F172A" letter-spacing="-0.02em">HireVista</text>
+</svg>

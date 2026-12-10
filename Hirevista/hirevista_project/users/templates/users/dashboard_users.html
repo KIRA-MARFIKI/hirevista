@@ -1,195 +1,734 @@
-<!--users/dashboard_users.html-->
+<!-- users/templates/users/dashboard_users.html -->
 {% extends 'base_users.html' %}
 {% load static %}
-{% block title %}Dashboard - Hi!reVista{% endblock %}
+
+{% block title %}Dashboard | HireVista{% endblock %}
+
 {% block content %}
+<!-- Job Selection Modal (outside all data-gsap wrappers, hidden only initially) -->
+<div id="jobSelectionModal" role="dialog" aria-modal="true" aria-labelledby="jobSelectionTitle"
+     class="fixed inset-0 bg-slate-950/60 hidden z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-200 shrink-0">
+            <div class="flex justify-between items-center">
+                <h3 id="jobSelectionTitle" class="text-xl font-display font-bold text-slate-900">Pilih Lowongan untuk Upload CV</h3>
+                <button type="button" onclick="closeJobModal()" aria-label="Tutup modal lowongan"
+                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors">
+                    <i class="bx bx-x text-2xl" aria-hidden="true"></i>
+                </button>
+            </div>
+            <p class="text-sm text-slate-600 mt-1">Pilih lowongan yang sesuai. Sistem akan memeriksa syarat usia dan gender dari profil Anda.</p>
+        </div>
 
-<!-- Messages Display -->
-{% if messages %}
-<div id="popup-alert" class="fixed top-5 right-5 z-50 animate-fade-in-down">
-    {% for message in messages %}
-    <div class="{% if message.tags == 'error' %}bg-red-500{% elif message.tags == 'success' %}bg-green-500{% else %}bg-blue-500{% endif %} text-white px-6 py-3 mb-2 rounded-lg shadow-2xl flex items-center max-w-md">
-        {% if message.tags == 'error' %}
-            <i class="fas fa-exclamation-circle mr-3"></i>
-        {% elif message.tags == 'success' %}
-            <i class="fas fa-check-circle mr-3"></i>
-        {% else %}
-            <i class="fas fa-info-circle mr-3"></i>
+        <div class="p-6 overflow-y-auto flex-1">
+            <div id="jobList" class="space-y-3">
+                <div class="text-center py-10">
+                    <i class="bx bx-loader-alt animate-spin text-3xl text-indigo-600 mb-3" aria-hidden="true"></i>
+                    <p class="text-sm text-slate-600">Memuat daftar lowongan aktif...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0 flex items-center justify-between gap-3">
+            <button type="button" onclick="closeJobModal()"
+                    class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 transition-colors">
+                Batal
+            </button>
+            <button type="button" id="uploadWithoutJob" data-gsap-btn="tactile" onclick="uploadGeneralCV()"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors">
+                <i class="bx bx-file text-base" aria-hidden="true"></i>
+                Upload CV Umum
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Validation Modal (outside all data-gsap wrappers, hidden only initially) -->
+<div id="validationModal" role="dialog" aria-modal="true" aria-labelledby="validationModalTitle"
+     class="fixed inset-0 bg-slate-950/60 hidden z-50 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-center">
+        <span class="inline-flex w-12 h-12 rounded-xl bg-rose-50 text-rose-600 items-center justify-center mb-4">
+            <i class="bx bx-error text-2xl" aria-hidden="true"></i>
+        </span>
+        <h3 id="validationModalTitle" class="text-xl font-display font-bold text-slate-900 mb-2">Validasi Profil Belum Terpenuhi</h3>
+        <p id="validationMessage" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+        <div class="flex gap-3 justify-center">
+            <button type="button" onclick="closeValidationModal()" class="hv-btn-secondary">
+                Tutup
+            </button>
+            <button type="button" data-gsap-btn="tactile" onclick="goToSettings()" class="hv-btn-primary">
+                Lihat Profil Saya
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- CV Lightbox Preview Modal (outside all data-gsap wrappers, hidden only initially) -->
+<div id="cvLightboxModal" role="dialog" aria-modal="true" aria-labelledby="cvLightboxTitle"
+     class="fixed inset-0 bg-slate-950/80 hidden z-50 items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800 shrink-0">
+            <h3 id="cvLightboxTitle" class="text-base font-display font-bold text-white">Pratinjau Contoh CV</h3>
+            <button type="button" onclick="closeCvLightbox()" aria-label="Tutup pratinjau CV"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+                <i class="bx bx-x text-2xl" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="p-4 sm:p-6 overflow-y-auto flex-1 flex items-center justify-center bg-slate-950">
+            <img id="cvLightboxImage" src="" alt="Pratinjau Contoh CV" class="max-h-[76vh] w-auto rounded-xl border border-slate-800 shadow-xl">
+        </div>
+    </div>
+</div>
+
+<!-- Hero Section: Asymmetric 2-Column Editorial + Real-Data Live Vacancy Preview Stack -->
+<section class="bg-slate-950 text-white border-b border-slate-800 overflow-x-clip">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <!-- Left Column: Masked Editorial Headline & Tactile CTAs -->
+            <div class="lg:col-span-7 space-y-6">
+                <div data-gsap="reveal-mask" data-gsap-immediate="true">
+                    <h1 class="text-3xl sm:text-5xl lg:text-[3.25rem] font-display font-extrabold tracking-tight text-white leading-[1.08]">
+                        <span class="hv-mask-line"><span data-gsap-mask-line class="block">Ukur Kecocokan CV</span></span>
+                        <span class="hv-mask-line"><span data-gsap-mask-line class="block">dengan Lowongan Aktif</span></span>
+                        <span class="hv-mask-line"><span data-gsap-mask-line class="block text-indigo-400">Secara Terukur</span></span>
+                    </h1>
+                </div>
+
+                <p data-gsap="editorial" data-gsap-immediate="true" class="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+                    Unggah CV berformat PDF atau DOCX untuk mengekstrak keahlian dan pengalaman Anda, membandingkannya dengan kriteria perusahaan, dan menemukan 5 posisi paling sesuai.
+                </p>
+
+                <div data-gsap="editorial" data-gsap-immediate="true" class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                    {% if user.is_authenticated %}
+                    <button type="button" data-gsap-btn="tactile" onclick="openJobModal()"
+                            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm sm:text-base transition-colors">
+                        <i class="bx bx-cloud-upload text-xl" aria-hidden="true"></i>
+                        Unggah CV Sekarang
+                    </button>
+                    <a href="#recommended-jobs" data-gsap-btn="tactile"
+                       class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 font-semibold text-sm sm:text-base border border-slate-700 transition-colors">
+                        Lihat Lowongan Aktif
+                        <i class="bx bx-down-arrow-alt text-lg text-indigo-400" aria-hidden="true"></i>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'accounts:login' %}" data-gsap-btn="tactile"
+                       class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm sm:text-base transition-colors">
+                        <i class="bx bx-log-in text-xl" aria-hidden="true"></i>
+                        Masuk untuk Unggah CV
+                    </a>
+                    <a href="#recommended-jobs" data-gsap-btn="tactile"
+                       class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-100 font-semibold text-sm sm:text-base border border-slate-700 transition-colors">
+                        Lihat Lowongan Aktif
+                        <i class="bx bx-down-arrow-alt text-lg text-indigo-400" aria-hidden="true"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Column: Interactive Real-Data Live Vacancy Preview Stack -->
+            <div class="lg:col-span-5" data-gsap="parallax" data-parallax-y="-4">
+                <div class="space-y-3" data-gsap="stagger-fast" data-gsap-immediate="true">
+                    <div data-gsap-item class="flex items-center justify-between px-1">
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-400">Lowongan Aktif Terbaru</p>
+                        <a href="#recommended-jobs" class="text-xs font-medium text-slate-400 hover:text-white transition-colors">
+                            Lihat semua ({{ jobs|length }})
+                        </a>
+                    </div>
+
+                    {% if jobs %}
+                        {% for job in jobs|slice:":3" %}
+                            {% if user.is_authenticated %}
+                            <button type="button"
+                                    data-gsap-item
+                                    data-gsap-card="interactive"
+                                    onclick="validateJobRequirements('{{ job.id }}')"
+                                    class="hv-card-dark hv-card-spotlight w-full text-left p-4 hover:border-indigo-500/70">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-display font-bold text-white truncate">{{ job.title }}</p>
+                                        <p class="text-xs text-indigo-300 mt-0.5 truncate">{{ job.company.company_name }}</p>
+                                    </div>
+                                    <span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200">
+                                        {{ job.get_job_type_display }}
+                                    </span>
+                                </div>
+                                <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-3 text-xs text-slate-400">
+                                    <span class="truncate">
+                                        {% if job.salary %}
+                                            Rp {{ job.salary|floatformat:0 }} / {{ job.get_salary_type_display }}
+                                        {% elif job.location %}
+                                            {{ job.location|truncatechars:36 }}
+                                        {% else %}
+                                            {{ job.get_experience_level_display|default:"Terbuka" }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 text-indigo-400 font-semibold shrink-0">
+                                        Validasi &amp; Lamar
+                                        <i data-card-arrow class="bx bx-right-arrow-alt text-base" aria-hidden="true"></i>
+                                    </span>
+                                </div>
+                            </button>
+                            {% else %}
+                            <a href="{% url 'accounts:login' %}"
+                               data-gsap-item
+                               data-gsap-card="interactive"
+                               class="hv-card-dark hv-card-spotlight block w-full text-left p-4 hover:border-indigo-500/70">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-display font-bold text-white truncate">{{ job.title }}</p>
+                                        <p class="text-xs text-indigo-300 mt-0.5 truncate">{{ job.company.company_name }}</p>
+                                    </div>
+                                    <span class="shrink-0 px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[11px] font-semibold text-slate-200">
+                                        {{ job.get_job_type_display }}
+                                    </span>
+                                </div>
+                                <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-3 text-xs text-slate-400">
+                                    <span class="truncate">
+                                        {% if job.salary %}
+                                            Rp {{ job.salary|floatformat:0 }} / {{ job.get_salary_type_display }}
+                                        {% elif job.location %}
+                                            {{ job.location|truncatechars:36 }}
+                                        {% else %}
+                                            {{ job.get_experience_level_display|default:"Terbuka" }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 text-indigo-400 font-semibold shrink-0">
+                                        Masuk
+                                        <i data-card-arrow class="bx bx-right-arrow-alt text-base" aria-hidden="true"></i>
+                                    </span>
+                                </div>
+                            </a>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                    <div data-gsap-item class="hv-card-dark p-6 text-center">
+                        <span class="inline-flex w-11 h-11 rounded-xl bg-slate-800 text-slate-400 items-center justify-center mb-3">
+                            <i class="bx bx-briefcase text-xl" aria-hidden="true"></i>
+                        </span>
+                        <p class="text-sm font-display font-bold text-white">Belum ada lowongan aktif</p>
+                        <p class="text-xs text-slate-400 mt-1">Lowongan baru dari perusahaan mitra akan langsung tampil di sini.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Asymmetric Capabilities Band (5/7 Split Layout) -->
+<section class="bg-white py-16 sm:py-20 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <!-- Left 5 Cols: Sticky Editorial Lead Workflow -->
+            <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-5" data-gsap="editorial">
+                <p data-gsap-item class="text-xs font-bold uppercase tracking-wider text-indigo-600">Alur Seleksi HireVista</p>
+                <h2 data-gsap-item class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 tracking-tight leading-tight">
+                    Dari unggah dokumen hingga rekomendasi posisi yang objektif
+                </h2>
+                <p data-gsap-item class="text-sm text-slate-600 leading-relaxed">
+                    Setiap lamaran melewati tiga tahapan pemrosesan yang transparan untuk membantu kandidat dan tim HR menilai kesesuaian profil secara cepat.
+                </p>
+
+                <ol data-gsap-item class="space-y-3 pt-2">
+                    <li class="flex items-start gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="shrink-0 w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono text-xs font-bold flex items-center justify-center">01</span>
+                        <div>
+                            <p class="text-sm font-display font-bold text-slate-900">Ekstraksi Dokumen</p>
+                            <p class="text-xs text-slate-600 mt-0.5">Membaca teks CV dari file PDF berbasis teks maupun DOCX hingga 5 MB.</p>
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="shrink-0 w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono text-xs font-bold flex items-center justify-center">02</span>
+                        <div>
+                            <p class="text-sm font-display font-bold text-slate-900">Klasifikasi &amp; NER</p>
+                            <p class="text-xs text-slate-600 mt-0.5">Mengenali entitas keahlian, pengalaman kerja, pendidikan, dan kategori bidang.</p>
+                        </div>
+                    </li>
+                    <li class="flex items-start gap-3.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <span class="shrink-0 w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono text-xs font-bold flex items-center justify-center">03</span>
+                        <div>
+                            <p class="text-sm font-display font-bold text-slate-900">Skor Kecocokan &amp; Saran</p>
+                            <p class="text-xs text-slate-600 mt-0.5">Menampilkan persentase Top-5 posisi, kekuatan utama, dan area perbaikan CV.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- Right 7 Cols: 2 Distinct Interactive Tactile Spotlight Cards -->
+            <div class="lg:col-span-7 space-y-5" data-gsap="stagger-fast">
+                <div data-gsap-item data-gsap-card="interactive"
+                     class="hv-card hv-card-spotlight p-7 sm:p-8 hover:border-indigo-300">
+                    <div class="flex items-start justify-between gap-4 mb-5">
+                        <span class="inline-flex w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200 items-center justify-center">
+                            <i class="bx bx-bar-chart-alt-2 text-2xl" aria-hidden="true"></i>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-semibold">
+                            Top-5 Ranking
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-display font-bold text-slate-900 mb-2">
+                        Pemetaan Kecocokan terhadap Lowongan Perusahaan
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                        Bandingkan profil pengalaman dan keahlian Anda dengan syarat lowongan yang sedang dibuka. Anda langsung melihat posisi utama yang paling relevan beserta 4 alternatif posisi lainnya dalam grafik interaktif.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-slate-100 text-xs text-slate-700">
+                        <div class="flex items-center gap-2">
+                            <i class="bx bx-check-circle text-emerald-600 text-base shrink-0" aria-hidden="true"></i>
+                            <span>Persentase kecocokan terukur per posisi</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="bx bx-check-circle text-emerald-600 text-base shrink-0" aria-hidden="true"></i>
+                            <span>Ringkasan kekuatan &amp; saran perbaikan spesifik</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div data-gsap-item data-gsap-card="interactive"
+                     class="hv-card hv-card-spotlight p-7 sm:p-8 hover:border-indigo-300">
+                    <div class="flex items-start justify-between gap-4 mb-5">
+                        <span class="inline-flex w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 items-center justify-center">
+                            <i class="bx bx-shield-quarter text-2xl" aria-hidden="true"></i>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-xs font-semibold">
+                            Pra-Validasi Profil
+                        </span>
+                    </div>
+                    <h3 class="text-xl font-display font-bold text-slate-900 mb-2">
+                        Validasi Syarat &amp; Pelacakan Status Lamaran
+                    </h3>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-5">
+                        Sebelum mengunggah CV, sistem memeriksa kesesuaian kriteria dasar seperti rentang usia dan kelengkapan akun sehingga berkas Anda langsung masuk ke panel peninjauan HR perusahaan yang tepat.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-slate-100 text-xs text-slate-700">
+                        <div class="flex items-center gap-2">
+                            <i class="bx bx-check-circle text-indigo-600 text-base shrink-0" aria-hidden="true"></i>
+                            <span>Pratinjau dokumen PDF langsung sebelum kirim</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="bx bx-check-circle text-indigo-600 text-base shrink-0" aria-hidden="true"></i>
+                            <span>Riwayat status lamaran (Menunggu, Disetujui, Ditolak)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Interactive Active Jobs Directory -->
+<section id="recommended-jobs" class="bg-slate-50 py-16 sm:py-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8" data-gsap="editorial">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Lowongan Terbuka</p>
+                <h2 class="mt-1.5 text-2xl sm:text-3xl font-display font-extrabold text-slate-900 tracking-tight">
+                    Rekomendasi Lowongan Aktif
+                </h2>
+            </div>
+            {% if user.is_authenticated %}
+            <button type="button" data-gsap-btn="tactile" onclick="openJobModal()" class="hv-btn-secondary self-start sm:self-auto">
+                <i class="bx bx-list-check text-lg text-indigo-600" aria-hidden="true"></i>
+                Pilih Cepat via Modal
+            </button>
+            {% endif %}
+        </div>
+
+        {% if jobs %}
+        <!-- Live Search + Job-Type Filter Pill Bar -->
+        <div class="hv-card p-4 mb-6">
+            <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                <div class="relative flex-1 max-w-xl">
+                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                        <i class="bx bx-search text-lg" aria-hidden="true"></i>
+                    </span>
+                    <input type="search"
+                           id="jobSearchInput"
+                           aria-label="Cari lowongan berdasarkan judul, perusahaan, atau lokasi"
+                           placeholder="Cari posisi, nama perusahaan, atau lokasi..."
+                           class="hv-field pl-10">
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3">
+                    <div id="jobTypePills" class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter tipe pekerjaan">
+                        <button type="button" data-job-filter-pill="" aria-pressed="true"
+                                class="job-filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition-colors">
+                            Semua
+                        </button>
+                        <button type="button" data-job-filter-pill="fulltime" aria-pressed="false"
+                                class="job-filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                            Full Time
+                        </button>
+                        <button type="button" data-job-filter-pill="remote" aria-pressed="false"
+                                class="job-filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+                            Remote
+                        </button>
+                    </div>
+
+                    <p id="jobsFilterCount" class="text-xs font-mono font-medium text-slate-600 whitespace-nowrap pl-1">
+                        {{ jobs|length }} / {{ jobs|length }} lowongan
+                    </p>
+                </div>
+            </div>
+        </div>
         {% endif %}
-        <span class="text-sm">{{ message }}</span>
-    </div>
-    {% endfor %}
-</div>
-<script>
-    setTimeout(() => {
-        const alertBox = document.getElementById("popup-alert");
-        if (alertBox) {
-            alertBox.classList.add('animate-fade-out-up');
-            setTimeout(() => alertBox.remove(), 2000);
-        }
-    }, 8000);
-</script>
-{% endif %}
 
-<!-- Job Selection Modal -->
-<div id="jobSelectionModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
-        <div class="p-6 border-b">
-            <div class="flex justify-between items-center">
-                <h3 class="text-2xl font-bold text-gray-800">Pilih Lowongan untuk Upload CV</h3>
-                <button onclick="closeJobModal()" class="text-gray-500 hover:text-gray-700">
-                    <i class="fas fa-times text-xl"></i>
-                </button>
-            </div>
-            <p class="text-gray-600 mt-2">Pilih lowongan yang sesuai dengan profil Anda. Sistem akan memvalidasi umur dan gender otomatis.</p>
+        <!-- Filtered Empty State (hidden until 0 matches) -->
+        <div id="jobsEmptyFilterState" class="hidden hv-card text-center py-14 px-6 mb-6">
+            <span class="inline-flex w-12 h-12 rounded-xl bg-slate-100 text-slate-500 items-center justify-center mb-3">
+                <i class="bx bx-search-alt text-2xl" aria-hidden="true"></i>
+            </span>
+            <p class="text-base font-display font-bold text-slate-900">Tidak ada lowongan yang cocok dengan filter</p>
+            <p class="text-sm text-slate-600 mt-1 mb-5">Ubah kata kunci pencarian atau tampilkan semua tipe pekerjaan.</p>
+            <button type="button" id="resetJobFiltersBtn" data-gsap-btn="tactile" class="hv-btn-secondary">
+                Reset Filter
+            </button>
         </div>
-        
-        <div class="p-6 overflow-y-auto max-h-[60vh]">
-            <div id="jobList" class="space-y-4">
-                <!-- Jobs will be loaded here -->
-                <div class="text-center py-8">
-                    <i class="fas fa-spinner fa-spin text-2xl text-indigo-600 mb-4"></i>
-                    <p class="text-gray-600">Memuat lowongan...</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="jobsGrid" data-gsap="stagger-fast">
+            {% for job in jobs %}
+            <article data-gsap-item
+                     data-gsap-card="interactive"
+                     class="job-card hv-card hv-card-spotlight p-6 hover:border-indigo-400 flex flex-col justify-between"
+                     data-job-type="{{ job.job_type|default:''|lower }}"
+                     data-experience="{{ job.experience_level|default:'' }}"
+                     data-search-text="{{ job.title }} {{ job.company.company_name }} {{ job.location|default:'' }} {{ job.get_job_type_display|default:'' }} {{ job.requirements|default:'' }}">
+                <div>
+                    <!-- Tier 1: Title + Company + Job Type Badge -->
+                    <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div class="min-w-0">
+                            <h3 class="text-base font-display font-bold text-slate-900 leading-snug">{{ job.title }}</h3>
+                            <p class="text-sm font-medium text-indigo-600 mt-0.5 truncate">{{ job.company.company_name }}</p>
+                        </div>
+                        {% if job.job_type %}
+                        <span class="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-semibold">
+                            {{ job.get_job_type_display }}
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tier 2: Key Decision Metadata -->
+                    <dl class="py-4 space-y-2 text-xs text-slate-600 border-b border-slate-100">
+                        {% if job.salary %}
+                        <div class="flex items-center gap-2 text-slate-900 font-semibold">
+                            <i class="bx bx-money text-base text-emerald-600 shrink-0" aria-hidden="true"></i>
+                            <dd>Rp {{ job.salary|floatformat:0 }} / {{ job.get_salary_type_display }}</dd>
+                        </div>
+                        {% endif %}
+
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                            {% if job.location %}
+                            <span class="inline-flex items-center gap-1.5">
+                                <i class="bx bx-map text-sm text-slate-400" aria-hidden="true"></i>
+                                {{ job.location }}
+                            </span>
+                            {% endif %}
+                            {% if job.experience_level %}
+                            <span class="inline-flex items-center gap-1.5">
+                                <i class="bx bx-briefcase text-sm text-slate-400" aria-hidden="true"></i>
+                                {{ job.get_experience_level_display|default:job.experience_level }}
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            {% if job.age_requirement %}
+                            <span>Usia {{ job.age_requirement }}</span>
+                            {% endif %}
+                            {% if job.gender %}
+                            <span>{{ job.gender }}</span>
+                            {% endif %}
+                            {% if job.is_active and job.expires_at and not job.is_expired and job.days_remaining %}
+                            <span class="text-emerald-700 font-semibold">Sisa {{ job.days_remaining }} hari</span>
+                            {% elif job.expires_at and job.is_expired %}
+                            <span class="text-rose-700 font-semibold">Berakhir</span>
+                            {% elif not job.is_active %}
+                            <span class="text-slate-500 font-semibold">Nonaktif</span>
+                            {% endif %}
+                        </div>
+                    </dl>
+
+                    <!-- Tier 3: Concise Description + Smooth GSAP Expandable Details Drawer -->
+                    <div class="mt-4">
+                        {% if job.description %}
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            {{ job.description|truncatechars:120 }}
+                        </p>
+                        {% endif %}
+
+                        {% if job.requirements or job.description or job.education_level %}
+                        <div data-card-expand-body class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2.5 text-xs text-slate-700">
+                            {% if job.education_level %}
+                            <div>
+                                <p class="font-semibold text-slate-900">Pendidikan</p>
+                                <p class="text-slate-600 mt-0.5">{{ job.education_level }}</p>
+                            </div>
+                            {% endif %}
+                            {% if job.requirements %}
+                            <div>
+                                <p class="font-semibold text-slate-900">Persyaratan &amp; Kualifikasi</p>
+                                <p class="text-slate-600 mt-0.5 leading-relaxed whitespace-pre-line">{{ job.requirements }}</p>
+                            </div>
+                            {% endif %}
+                            {% if job.description %}
+                            <div>
+                                <p class="font-semibold text-slate-900">Deskripsi Lengkap</p>
+                                <p class="text-slate-600 mt-0.5 leading-relaxed whitespace-pre-line">{{ job.description }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
                 </div>
-            </div>
-        </div>
-        
-        <div class="p-6 border-t bg-gray-50">
-            <div class="flex justify-between items-center">
-                <button onclick="closeJobModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
-                    Batal
-                </button>
-                <button id="uploadWithoutJob" onclick="uploadGeneralCV()" class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
-                    Upload CV Umum
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Validation Modal -->
-<div id="validationModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full">
-        <div class="p-6">
-            <div class="text-center">
-                <i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
-                <h3 class="text-xl font-bold text-gray-800 mb-2">Validasi Gagal</h3>
-                <p id="validationMessage" class="text-gray-600 mb-4"></p>
-                <div class="flex gap-3 justify-center">
-                    <button onclick="closeValidationModal()" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400">
-                        Tutup
+                <!-- Card Footer Actions -->
+                <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2.5">
+                    {% if job.requirements or job.description or job.education_level %}
+                    <button type="button"
+                            data-card-expand-trigger
+                            data-label-closed="Lihat Detail"
+                            data-label-open="Ringkas"
+                            aria-expanded="false"
+                            class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-indigo-700 hover:bg-indigo-50/70 transition-colors">
+                        <span data-expand-label>Lihat Detail</span>
+                        <i data-expand-icon class="bx bx-chevron-down text-base" aria-hidden="true"></i>
                     </button>
-                    <button onclick="goToSettings()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
-                        Lengkapi Profil
+                    {% endif %}
+
+                    {% if user.is_authenticated %}
+                    <button type="button"
+                            data-gsap-btn="tactile"
+                            onclick="validateJobRequirements('{{ job.id }}')"
+                            class="hv-btn-primary flex-1">
+                        <span>Lamar / Analisis CV</span>
+                        <i data-card-arrow class="bx bx-right-arrow-alt text-lg" aria-hidden="true"></i>
                     </button>
+                    {% else %}
+                    <a href="{% url 'accounts:login' %}"
+                       data-gsap-btn="tactile"
+                       class="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold transition-colors">
+                        <span>Masuk untuk Melamar</span>
+                        <i data-card-arrow class="bx bx-right-arrow-alt text-lg" aria-hidden="true"></i>
+                    </a>
+                    {% endif %}
                 </div>
+            </article>
+            {% empty %}
+            <div class="col-span-full hv-card text-center py-16 px-6">
+                <span class="inline-flex w-14 h-14 rounded-xl bg-slate-100 text-slate-500 items-center justify-center mb-4">
+                    <i class="bx bx-briefcase text-3xl" aria-hidden="true"></i>
+                </span>
+                <p class="text-lg font-display font-bold text-slate-900">Belum ada lowongan yang tersedia</p>
+                <p class="text-sm text-slate-600 mt-1">Lowongan aktif dari perusahaan mitra akan muncul di halaman ini.</p>
             </div>
+            {% endfor %}
         </div>
     </div>
-</div>
-
-<section class="bg-gradient-to-br from-gray-900 to-black text-white py-32">
-  <div class="max-w-7xl mx-auto text-center px-6">
-    <h1 class="text-5xl font-extrabold mb-6">Welcome to Hi!reVista</h1>
-    <p class="text-xl text-gray-300 mb-10">Upload your CV and let AI guide your career with smart job recommendations.</p>
-    <div class="flex flex-col md:flex-row justify-center gap-4">
-      {% if user.is_authenticated %}
-        <button onclick="openJobModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-xl shadow inline-block">
-          🚀 Upload CV
-        </button>
-      {% else %}
-        <a href="{% url 'accounts:login' %}" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-xl shadow inline-block">
-          🚀 Login to Upload CV
-        </a>
-      {% endif %}
-    </div>
-  </div>
 </section>
 
-<section class="bg-white py-20">
-  <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-3 gap-10 text-center">
-    <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition">
-      <h3 class="text-xl font-bold text-indigo-600 mb-2">Smart Matching</h3>
-      <p class="text-gray-700">AI analyzes your CV and recommends jobs that fit your skills and interests.</p>
-    </div>
-    <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition">
-      <h3 class="text-xl font-bold text-indigo-600 mb-2">Insightful Feedback</h3>
-      <p class="text-gray-700">Get detailed analysis and suggestions on how to improve your resume.</p>
-    </div>
-    <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition">
-      <h3 class="text-xl font-bold text-indigo-600 mb-2">Quick Application</h3>
-      <p class="text-gray-700">Easily access job links and apply directly with confidence.</p>
-    </div>
-  </div>
-</section>
+<!-- Scroll-Driven Image Expansion: CV Template Showcase -->
+<section class="bg-slate-900 text-white py-16 sm:py-20 border-t border-slate-800 overflow-x-clip">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10" data-gsap="editorial">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-indigo-400">Referensi Format</p>
+                <h2 class="mt-1.5 text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">Contoh Tata Letak CV</h2>
+                <p class="text-sm text-slate-300 mt-1">Klik salah satu contoh untuk memperbesar pratinjau struktur CV yang mudah dibaca sistem.</p>
+            </div>
+            <div class="hidden md:flex items-center gap-2">
+                <button id="cvPrev" type="button" data-gsap-btn="tactile" aria-label="Slide sebelumnya"
+                        class="h-11 w-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-colors">
+                    <i class="bx bx-chevron-left text-2xl" aria-hidden="true"></i>
+                </button>
+                <button id="cvNext" type="button" data-gsap-btn="tactile" aria-label="Slide berikutnya"
+                        class="h-11 w-11 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center border border-slate-700 transition-colors">
+                    <i class="bx bx-chevron-right text-2xl" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
 
-<section class="bg-gradient-to-br from-gray-900 to-black text-white py-20">
-    <div class="max-w-7xl mx-auto px-6">
-        <h2 class="text-4xl font-bold text-center">CV Template Examples</h2>
-        <p class="text-center text-gray-300 mt-3">Swipe or use arrows to explore modern CV designs</p>
-
-        <style>
-            /* Hide horizontal scrollbar while keeping scroll */
-            #cvCarousel::-webkit-scrollbar { display: none; }
-            #cvCarousel { -ms-overflow-style: none; scrollbar-width: none; }
-        </style>
-
-        <div class="relative mt-10">
-            <!-- Edge fade masks -->
-            <div class="pointer-events-none absolute left-0 top-0 h-full w-10 bg-gradient-to-r from-black/60 to-transparent hidden md:block"></div>
-            <div class="pointer-events-none absolute right-0 top-0 h-full w-10 bg-gradient-to-l from-black/60 to-transparent hidden md:block"></div>
-
-            <!-- Carousel -->
-            <div id="cvCarousel" class="overflow-x-auto scroll-smooth snap-x snap-mandatory pb-4">
+        <!-- Scroll-Driven Expansion Stage -->
+        <div data-gsap="scroll-expand" class="hv-expand-frame bg-slate-950 border border-slate-800 rounded-2xl p-5 sm:p-8">
+            <div id="cvCarousel" class="no-scrollbar overflow-x-auto scroll-smooth snap-x snap-mandatory pb-3">
                 <div class="flex gap-6">
-                    <!-- Template 1 -->
-                    <div class="group relative overflow-hidden rounded-2xl shadow-2xl bg-white/5 border border-white/10 hover:border-white/20 transition min-w-[240px] md:min-w-[340px] snap-start">
-                        <img src="{% static 'img/cv1.jpg' %}" alt="CV Template 1" class="w-full h-auto rounded-2xl select-none">
-                    </div>
+                    <button type="button" data-gsap-card="interactive"
+                            data-cv-src="{% static 'img/cv1.jpg' %}" data-cv-title="Contoh Template CV 1"
+                            onclick="openCvLightbox(this.dataset.cvSrc, this.dataset.cvTitle)"
+                            class="group shrink-0 w-[250px] sm:w-[295px] snap-start rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-400 transition-colors text-left">
+                        <div class="overflow-hidden">
+                            <img src="{% static 'img/cv1.jpg' %}" width="1414" height="2000" alt="Contoh Template CV 1" loading="lazy"
+                                 data-gsap-expand-media data-card-media
+                                 class="w-full aspect-[1414/2000] object-cover object-top select-none">
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800">
+                            <span class="font-medium">Template CV 01</span>
+                            <span class="text-indigo-400 font-semibold">Perbesar</span>
+                        </div>
+                    </button>
 
-                    <!-- Template 2 -->
-                    <div class="group relative overflow-hidden rounded-2xl shadow-2xl bg-white/5 border border-white/10 hover:border-white/20 transition min-w-[240px] md:min-w-[340px] snap-start">
-                        <img src="{% static 'img/cv2.jpg' %}" alt="CV Template 2" class="w-full h-auto rounded-2xl select-none">
-                    </div>
+                    <button type="button" data-gsap-card="interactive"
+                            data-cv-src="{% static 'img/cv2.jpg' %}" data-cv-title="Contoh Template CV 2"
+                            onclick="openCvLightbox(this.dataset.cvSrc, this.dataset.cvTitle)"
+                            class="group shrink-0 w-[250px] sm:w-[295px] snap-start rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-400 transition-colors text-left">
+                        <div class="overflow-hidden">
+                            <img src="{% static 'img/cv2.jpg' %}" width="1414" height="2000" alt="Contoh Template CV 2" loading="lazy"
+                                 data-gsap-expand-media data-card-media
+                                 class="w-full aspect-[1414/2000] object-cover object-top select-none">
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800">
+                            <span class="font-medium">Template CV 02</span>
+                            <span class="text-indigo-400 font-semibold">Perbesar</span>
+                        </div>
+                    </button>
 
-                    <!-- Template 3 -->
-                    <div class="group relative overflow-hidden rounded-2xl shadow-2xl bg-white/5 border border-white/10 hover:border-white/20 transition min-w-[240px] md:min-w-[340px] snap-start">
-                        <img src="{% static 'img/cv6.jpg' %}" alt="CV Template 3" class="w-full h-auto rounded-2xl select-none">
-                    </div>
+                    <button type="button" data-gsap-card="interactive"
+                            data-cv-src="{% static 'img/cv6.jpg' %}" data-cv-title="Contoh Template CV 3"
+                            onclick="openCvLightbox(this.dataset.cvSrc, this.dataset.cvTitle)"
+                            class="group shrink-0 w-[250px] sm:w-[295px] snap-start rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-400 transition-colors text-left">
+                        <div class="overflow-hidden">
+                            <img src="{% static 'img/cv6.jpg' %}" width="1414" height="2000" alt="Contoh Template CV 3" loading="lazy"
+                                 data-gsap-expand-media data-card-media
+                                 class="w-full aspect-[1414/2000] object-cover object-top select-none">
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800">
+                            <span class="font-medium">Template CV 03</span>
+                            <span class="text-indigo-400 font-semibold">Perbesar</span>
+                        </div>
+                    </button>
 
-                    <!-- Template 4 -->
-                    <div class="group relative overflow-hidden rounded-2xl shadow-2xl bg-white/5 border border-white/10 hover:border-white/20 transition min-w-[240px] md:min-w-[340px] snap-start">
-                        <img src="{% static 'img/cv3.jpg' %}" alt="CV Template 4" class="w-full h-auto rounded-2xl select-none">
-                    </div>
+                    <button type="button" data-gsap-card="interactive"
+                            data-cv-src="{% static 'img/cv3.jpg' %}" data-cv-title="Contoh Template CV 4"
+                            onclick="openCvLightbox(this.dataset.cvSrc, this.dataset.cvTitle)"
+                            class="group shrink-0 w-[250px] sm:w-[295px] snap-start rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-400 transition-colors text-left">
+                        <div class="overflow-hidden">
+                            <img src="{% static 'img/cv3.jpg' %}" width="1414" height="2000" alt="Contoh Template CV 4" loading="lazy"
+                                 data-gsap-expand-media data-card-media
+                                 class="w-full aspect-[1414/2000] object-cover object-top select-none">
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800">
+                            <span class="font-medium">Template CV 04</span>
+                            <span class="text-indigo-400 font-semibold">Perbesar</span>
+                        </div>
+                    </button>
 
-                    <!-- Template 5 -->
-                    <div class="group relative overflow-hidden rounded-2xl shadow-2xl bg-white/5 border border-white/10 hover:border-white/20 transition min-w-[240px] md:min-w-[340px] snap-start">
-                        <img src="{% static 'img/cv4.jpg' %}" alt="CV Template 5" class="w-full h-auto rounded-2xl select-none">
-                    </div>
+                    <button type="button" data-gsap-card="interactive"
+                            data-cv-src="{% static 'img/cv4.jpg' %}" data-cv-title="Contoh Template CV 5"
+                            onclick="openCvLightbox(this.dataset.cvSrc, this.dataset.cvTitle)"
+                            class="group shrink-0 w-[250px] sm:w-[295px] snap-start rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-400 transition-colors text-left">
+                        <div class="overflow-hidden">
+                            <img src="{% static 'img/cv4.jpg' %}" width="1414" height="2000" alt="Contoh Template CV 5" loading="lazy"
+                                 data-gsap-expand-media data-card-media
+                                 class="w-full aspect-[1414/2000] object-cover object-top select-none">
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800">
+                            <span class="font-medium">Template CV 05</span>
+                            <span class="text-indigo-400 font-semibold">Perbesar</span>
+                        </div>
+                    </button>
 
-                    <!-- Template 6 -->
-                    <div class="group relative overflow-hidden rounded-2xl shadow-2xl bg-white/5 border border-white/10 hover:border-white/20 transition min-w-[240px] md:min-w-[340px] snap-start">
-                        <img src="{% static 'img/cv5.jpg' %}" alt="CV Template 6" class="w-full h-auto rounded-2xl select-none">
-                    </div>
+                    <button type="button" data-gsap-card="interactive"
+                            data-cv-src="{% static 'img/cv5.jpg' %}" data-cv-title="Contoh Template CV 6"
+                            onclick="openCvLightbox(this.dataset.cvSrc, this.dataset.cvTitle)"
+                            class="group shrink-0 w-[250px] sm:w-[295px] snap-start rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-400 transition-colors text-left">
+                        <div class="overflow-hidden">
+                            <img src="{% static 'img/cv5.jpg' %}" width="1414" height="2000" alt="Contoh Template CV 6" loading="lazy"
+                                 data-gsap-expand-media data-card-media
+                                 class="w-full aspect-[1414/2000] object-cover object-top select-none">
+                        </div>
+                        <div class="px-3.5 py-2.5 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800">
+                            <span class="font-medium">Template CV 06</span>
+                            <span class="text-indigo-400 font-semibold">Perbesar</span>
+                        </div>
+                    </button>
                 </div>
             </div>
-
-            <!-- Controls -->
-            <button id="cvPrev" type="button" class="hidden md:flex absolute -left-3 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 text-white shadow-lg backdrop-blur-sm">
-                <i class="bx bx-chevron-left text-2xl"></i>
-            </button>
-            <button id="cvNext" type="button" class="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 text-white shadow-lg backdrop-blur-sm">
-                <i class="bx bx-chevron-right text-2xl"></i>
-            </button>
-
-            <!-- Dots -->
-            <div id="cvDots" class="mt-6 flex items-center justify-center gap-2"></div>
+            <div id="cvDots" class="mt-3 flex items-center justify-center gap-1"></div>
         </div>
     </div>
 </section>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-  (function() {
+// Client-Side Job Search & Job-Type Filter Pills
+(function() {
+    const grid = document.getElementById('jobsGrid');
+    const searchInput = document.getElementById('jobSearchInput');
+    const pills = Array.from(document.querySelectorAll('[data-job-filter-pill]'));
+    const countEl = document.getElementById('jobsFilterCount');
+    const emptyState = document.getElementById('jobsEmptyFilterState');
+    const resetBtn = document.getElementById('resetJobFiltersBtn');
+    if (!grid || !searchInput) return;
+
+    const cards = Array.from(grid.querySelectorAll('.job-card'));
+    if (!cards.length) return;
+
+    let selectedType = '';
+
+    function updatePillStyles() {
+        pills.forEach((pill) => {
+            const val = (pill.dataset.jobFilterPill || '').toLowerCase();
+            const isActive = val === selectedType;
+            pill.setAttribute('aria-pressed', String(isActive));
+            pill.className = 'job-filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ' +
+                (isActive
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+        });
+    }
+
+    function applyFilters() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        const visibleCards = [];
+
+        cards.forEach((card) => {
+            const cardType = (card.dataset.jobType || '').trim().toLowerCase();
+            const searchText = (card.dataset.searchText || card.textContent || '').toLowerCase();
+            const matchesType = !selectedType || cardType === selectedType;
+            const matchesQuery = !query || searchText.includes(query);
+            const show = matchesType && matchesQuery;
+
+            card.classList.toggle('hidden', !show);
+            if (show) visibleCards.push(card);
+        });
+
+        if (countEl) {
+            countEl.textContent = `${visibleCards.length} / ${cards.length} lowongan`;
+        }
+        if (emptyState) {
+            emptyState.classList.toggle('hidden', visibleCards.length > 0);
+        }
+
+        if (visibleCards.length > 0 && window.HireVistaGSAP && typeof window.HireVistaGSAP.animateFilter === 'function') {
+            window.HireVistaGSAP.animateFilter(visibleCards);
+        } else {
+            window.dispatchEvent(new CustomEvent('hirevista:layout-changed'));
+        }
+    }
+
+    pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+            selectedType = (pill.dataset.jobFilterPill || '').toLowerCase();
+            updatePillStyles();
+            applyFilters();
+        });
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            selectedType = '';
+            updatePillStyles();
+            applyFilters();
+            searchInput.focus();
+        });
+    }
+})();
+
+// CV Carousel Controller (44x44px tap targets)
+(function() {
     const container = document.getElementById('cvCarousel');
     if (!container) return;
     const track = container.querySelector('.flex');
@@ -198,302 +737,247 @@
     const next = document.getElementById('cvNext');
     const dotsWrap = document.getElementById('cvDots');
 
-    // Build dots based on items count
     items.forEach((_, idx) => {
-      const dot = document.createElement('button');
-      dot.className = 'h-2.5 w-2.5 rounded-full bg-white/30 hover:bg-white/60 transition';
-      dot.setAttribute('aria-label', 'Go to slide ' + (idx + 1));
-      dot.addEventListener('click', () => {
-        container.scrollTo({ left: items[idx].offsetLeft - items[0].offsetLeft, behavior: 'smooth' });
-      });
-      dotsWrap.appendChild(dot);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'h-11 w-11 flex items-center justify-center rounded-full focus-visible:outline-indigo-400';
+        btn.setAttribute('aria-label', 'Buka slide ' + (idx + 1));
+
+        const dot = document.createElement('span');
+        dot.className = 'block h-2.5 w-2.5 rounded-full bg-slate-600 transition-colors';
+        btn.appendChild(dot);
+
+        btn.addEventListener('click', () => {
+            container.scrollTo({ left: items[idx].offsetLeft - items[0].offsetLeft, behavior: 'smooth' });
+        });
+        dotsWrap.appendChild(btn);
     });
 
-    const dots = Array.from(dotsWrap.children);
+    const dotButtons = Array.from(dotsWrap.children);
 
     function updateDots() {
-      const scrollLeft = container.scrollLeft;
-      // Find the closest item to the current scroll
-      let active = 0;
-      let minDelta = Infinity;
-      items.forEach((el, idx) => {
-        const delta = Math.abs(el.offsetLeft - items[0].offsetLeft - scrollLeft);
-        if (delta < minDelta) { minDelta = delta; active = idx; }
-      });
-      dots.forEach((d, i) => d.className = 'h-2.5 w-2.5 rounded-full transition ' + (i === active ? 'bg-white' : 'bg-white/30 hover:bg-white/60'));
+        const scrollLeft = container.scrollLeft;
+        let active = 0;
+        let minDelta = Infinity;
+        items.forEach((el, idx) => {
+            const delta = Math.abs(el.offsetLeft - items[0].offsetLeft - scrollLeft);
+            if (delta < minDelta) { minDelta = delta; active = idx; }
+        });
+        dotButtons.forEach((btn, i) => {
+            const span = btn.firstElementChild;
+            btn.setAttribute('aria-current', i === active ? 'true' : 'false');
+            if (span) {
+                span.className = 'block h-2.5 rounded-full transition-colors ' + (i === active ? 'w-6 bg-indigo-400' : 'w-2.5 bg-slate-600 hover:bg-slate-400');
+            }
+        });
     }
 
     function scrollByStep(dir) {
-      const step = items[0]?.clientWidth ? items[0].clientWidth + 24 : container.clientWidth * 0.8; // 24 ~ gap
-      container.scrollBy({ left: dir * step, behavior: 'smooth' });
+        const step = items[0]?.clientWidth ? items[0].clientWidth + 24 : container.clientWidth * 0.8;
+        container.scrollBy({ left: dir * step, behavior: 'smooth' });
     }
 
     prev?.addEventListener('click', () => scrollByStep(-1));
     next?.addEventListener('click', () => scrollByStep(1));
     container.addEventListener('scroll', () => requestAnimationFrame(updateDots));
     window.addEventListener('resize', () => requestAnimationFrame(updateDots));
-
-    // Init
     updateDots();
-  })();
-</script>
+})();
 
-<section class="bg-gray-50 py-20">
-  <div class="max-w-7xl mx-auto px-6">
-    <h2 class="text-3xl font-bold text-center text-gray-800 mb-12">Recommended Jobs</h2>
+// CV Lightbox Preview Modal
+function openCvLightbox(src, title) {
+    const modal = document.getElementById('cvLightboxModal');
+    const img = document.getElementById('cvLightboxImage');
+    const heading = document.getElementById('cvLightboxTitle');
+    if (!modal || !img) return;
+    img.src = src;
+    img.alt = title || 'Pratinjau Contoh CV';
+    if (heading) heading.textContent = title || 'Pratinjau Contoh CV';
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (window.HireVistaGSAP && typeof window.HireVistaGSAP.animateRevealNode === 'function') {
+        window.HireVistaGSAP.animateRevealNode(modal.firstElementChild);
+    }
+}
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 justify-center" id="jobsGrid">
-      {% for job in jobs %}
-      <div class="job-card border rounded-2xl p-6 bg-indigo-600 hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
-           data-job-type="{{ job.job_type }}"
-           data-experience="{{ job.experience_level }}">
-        
-        <div>
-          <div class="flex justify-between items-start mb-4">
-            <h3 class="text-xl text-white font-semibold pr-2">{{ job.title }}</h3>
-            {% if job.job_type %}
-            <span class="flex-shrink-0 px-3 py-1 bg-yellow-400 bg-opacity-70 text-white text-xs font-semibold rounded-full">
-              {{ job.get_job_type_display }}
-            </span>
-            {% endif %}
-          </div>
+function closeCvLightbox() {
+    const modal = document.getElementById('cvLightboxModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
 
-          <p class="text-gray-200 font-semibold mb-4">{{ job.company.company_name }}</p>
+// Job Selection & Profile Validation Modals
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
-          <div class="space-y-2 mb-4 text-sm text-white">
-            {% if job.education_level %}
-            <p><i class='bx bxs-graduation align-middle mr-2'></i> {{ job.education_level }}</p>
-            {% endif %}
-            
-            {% if job.experience_level %}
-            <p><i class='bx bxs-briefcase align-middle mr-2'></i> {{ job.experience_level }}</p>
-            {% endif %}
-            
-            {% if job.gender %}
-            <p><i class='bx bxs-user align-middle mr-2'></i> {{ job.gender }}</p>
-            {% endif %}
-            
-            {% if job.age_requirement %}
-            <p><i class='bx bxs-time align-middle mr-2'></i> {{ job.age_requirement }}</p>
-            {% endif %}
-            
-            {% if job.salary %}
-            <p><i class='bx bxs-dollar-circle align-middle mr-2'></i> Rp {{ job.salary|floatformat:0 }} / {{ job.get_salary_type_display }}</p>
-            {% endif %}
-
-            {% if job.is_active %}
-                {% if job.expires_at and not job.is_expired %}
-                <p><i class='bx bxs-time-five align-middle mr-2'></i> 
-                  <span class="text-yellow-300 font-medium">Aktif{% if job.days_remaining %} - Sisa {{ job.days_remaining }} hari{% endif %}</span>
-                </p>
-                {% elif job.expires_at and job.is_expired %}
-                <p><i class='bx bxs-x-circle align-middle mr-2'></i> 
-                  <span class="text-red-300 font-medium">Lowongan Berakhir</span>
-                </p>
-                {% else %}
-                <p><i class='bx bxs-check-circle align-middle mr-2'></i> 
-                  <span class="text-green-300 font-medium">Aktif</span>
-                </p>
-                {% endif %}
-            {% else %}
-            <p><i class='bx bxs-pause-circle align-middle mr-2'></i> 
-              <span class="text-gray-300 font-medium">Nonaktif</span>
-            </p>
-            {% endif %}
-          </div>  
-
-          {% if job.description %}
-          <div class="mb-4">
-            <h4 class="text-white font-semibold mb-2 text-sm">
-              <i class='bx bxs-info-circle align-middle mr-2'></i>Deskripsi Pekerjaan:
-            </h4>
-            <p class="text-gray-200 text-xs leading-relaxed">{{ job.description|truncatechars:150 }}</p>
-          </div>
-          {% endif %}
-        </div>
-
-        <div class="border-t border-indigo-500 pt-4">
-          {% if job.requirements %}
-          <div class="mb-4">
-            <h4 class="text-white font-semibold mb-2 text-sm">
-              <i class='bx bxs-check-square align-middle mr-2'></i>Kualifikasi:
-            </h4>
-            <p class="text-gray-200 text-xs leading-relaxed">{{ job.requirements|truncatechars:120 }}</p>
-          </div>
-          {% endif %}
-
-          {% if user.is_authenticated %}
-          <a href="{% url 'users:uploadcv' %}?job_id={{ job.id }}"
-             class="w-full text-center bg-blue-700 hover:bg-indigo-500 text-white font-semibold py-3 px-6 rounded-xl shadow inline-block">
-            Upload CV <i class='bx bx-right-arrow-alt align-middle'></i>
-          </a>
-          {% else %}
-          <a href="{% url 'accounts:login' %}"
-             class="text-[0.6rem] bg-orange-300 text-orange-900 hover:bg-indigo-500 hover:text-white font-bold px-2 py-1 rounded-full uppercase">
-            Login untuk Upload CV <i class='bx bx-right-arrow-alt'></i>
-          </a>
-          {% endif %}
-        </div>
-      </div>
-      {% empty %}
-      <div class="col-span-full text-center text-gray-500 text-lg py-12">
-        <i class='bx bx-briefcase text-6xl mb-4 text-gray-400'></i>
-        <p class="text-xl font-semibold mb-2">Belum ada lowongan yang tersedia</p>
-        <p class="text-gray-600">Silakan kembali lagi nanti untuk melihat lowongan terbaru.</p>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-
-<footer class="bg-gray-900 text-white py-8">
-  <div class="max-w-7xl mx-auto text-center px-6">
-    <div class="mb-2"> 2025 Hi!reVista. All rights reserved.</div>
-  </div>
-</footer>
-
-<script>
 function openJobModal() {
-    document.getElementById('jobSelectionModal').classList.remove('hidden');
+    const modal = document.getElementById('jobSelectionModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
     loadJobs();
 }
 
 function closeJobModal() {
-    document.getElementById('jobSelectionModal').classList.add('hidden');
+    const modal = document.getElementById('jobSelectionModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+
+function openValidationModal(message) {
+    const msgEl = document.getElementById('validationMessage');
+    const modal = document.getElementById('validationModal');
+    if (msgEl) msgEl.textContent = message;
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
 }
 
 function closeValidationModal() {
-    document.getElementById('validationModal').classList.add('hidden');
+    const modal = document.getElementById('validationModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
 }
 
 function goToSettings() {
-    // Redirect ke dashboard dengan membuka modal settings
-    window.location.href = "{% url 'users:dashboard' %}";
-    setTimeout(() => {
-        // Trigger modal settings jika ada
-        const settingsModal = document.querySelector('[data-modal-target="settings-modal"]');
-        if (settingsModal) {
-            settingsModal.click();
-        }
-    }, 100);
+    closeValidationModal();
+    closeJobModal();
+    if (typeof toggleSettings === 'function') {
+        toggleSettings();
+    }
 }
 
 async function loadJobs() {
+    const jobList = document.getElementById('jobList');
+    if (!jobList) return;
+    jobList.innerHTML = `
+        <div class="text-center py-10">
+            <i class="bx bx-loader-alt animate-spin text-3xl text-indigo-600 mb-3" aria-hidden="true"></i>
+            <p class="text-sm text-slate-600">Memuat daftar lowongan aktif...</p>
+        </div>
+    `;
     try {
         const response = await fetch('/users/api/jobs/');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
         const payload = await response.json();
         const jobs = Array.isArray(payload) ? payload : (payload.jobs || []);
-        const jobList = document.getElementById('jobList');
-        
+
         if (jobs.length === 0) {
             jobList.innerHTML = `
-                <div class="text-center py-8">
-                    <i class="fas fa-search text-2xl text-gray-400 mb-4"></i>
-                    <p class="text-gray-600">Tidak ada lowongan tersedia saat ini.</p>
+                <div class="text-center py-10">
+                    <i class="bx bx-search-alt text-3xl text-slate-400 mb-3" aria-hidden="true"></i>
+                    <p class="text-sm font-medium text-slate-700">Tidak ada lowongan aktif saat ini.</p>
+                    <p class="text-xs text-slate-500 mt-1">Anda tetap dapat menggunakan tombol Upload CV Umum di bawah.</p>
                 </div>
             `;
             return;
         }
-        
+
         jobList.innerHTML = jobs.map(job => `
-            <div class="border rounded-lg p-4 hover:border-indigo-500 transition cursor-pointer" 
-                 onclick="selectJob(${job.id}, '${job.title}', '${job.company}')">
-                <div class="flex justify-between items-start">
+            <button type="button" data-job-id="${job.id}"
+                    class="job-modal-option w-full text-left border border-slate-200 rounded-xl p-4 hover:border-indigo-500 hover:bg-indigo-50/40 transition-colors">
+                <div class="flex justify-between items-start gap-3">
                     <div>
-                        <h4 class="font-semibold text-lg text-gray-800">${job.title}</h4>
-                        <p class="text-gray-600">${job.company}</p>
-                        <div class="mt-2 space-x-2">
-                            <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                                ${job.experience_level}
-                            </span>
-                            <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                                ${job.job_type}
-                            </span>
+                        <h4 class="font-display font-bold text-base text-slate-900">${escapeHtml(job.title)}</h4>
+                        <p class="text-sm text-indigo-600 font-medium">${escapeHtml(job.company)}</p>
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            <span class="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-md font-medium">${escapeHtml(job.experience_level)}</span>
+                            <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-md font-medium">${escapeHtml(job.job_type)}</span>
                         </div>
                     </div>
-                    <div class="text-right">
-                        <span class="text-sm text-gray-500">${job.location}</span>
-                    </div>
+                    <span class="text-xs text-slate-600 shrink-0">${escapeHtml(job.location)}</span>
                 </div>
-                <div class="mt-3">
-                    <span class="text-sm text-gray-600">
-                        ${job.age_requirement ? 'Umur: ' + job.age_requirement : ''}
-                        ${job.gender ? ' | Gender: ' + job.gender : ''}
-                    </span>
+                <div class="mt-2.5 text-xs text-slate-600">
+                    ${job.age_requirement ? 'Usia: ' + escapeHtml(job.age_requirement) : ''}
+                    ${job.gender ? ' &middot; Gender: ' + escapeHtml(job.gender) : ''}
                 </div>
-            </div>
+            </button>
         `).join('');
     } catch (error) {
         console.error('Error loading jobs:', error);
-        document.getElementById('jobList').innerHTML = `
-            <div class="text-center py-8">
-                <i class="fas fa-exclamation-circle text-2xl text-red-500 mb-4"></i>
-                <p class="text-gray-600">Gagal memuat lowongan. Silakan coba lagi.</p>
+        jobList.innerHTML = `
+            <div class="text-center py-10">
+                <i class="bx bx-error-circle text-3xl text-rose-500 mb-3" aria-hidden="true"></i>
+                <p class="text-sm font-semibold text-slate-800">Gagal memuat daftar lowongan.</p>
+                <p class="text-xs text-slate-600 mt-1 mb-4">Periksa koneksi jaringan Anda lalu muat ulang daftar.</p>
+                <button type="button" onclick="loadJobs()" class="hv-btn-secondary">
+                    Coba Lagi
+                </button>
             </div>
         `;
     }
 }
 
-function selectJob(jobId, jobTitle, companyName) {
-    // Validasi umur dan gender sebelum redirect
-    validateJobRequirements(jobId, jobTitle, companyName);
-}
+document.addEventListener('DOMContentLoaded', function() {
+    const jobList = document.getElementById('jobList');
+    if (jobList) {
+        jobList.addEventListener('click', function(e) {
+            const btn = e.target.closest('.job-modal-option');
+            if (btn && btn.dataset.jobId) {
+                validateJobRequirements(btn.dataset.jobId);
+            }
+        });
+    }
+});
 
-async function validateJobRequirements(jobId, jobTitle, companyName) {
+async function validateJobRequirements(jobId) {
     try {
         const response = await fetch(`/users/api/validate-job/${jobId}/`);
         const data = await response.json();
-        
         if (data.valid) {
-            // Redirect ke upload dengan job_id
             window.location.href = `{% url 'users:uploadcv' %}?job_id=${jobId}`;
         } else {
-            // Tampilkan modal validasi gagal
-            document.getElementById('validationMessage').textContent = data.message;
-            document.getElementById('validationModal').classList.remove('hidden');
+            openValidationModal(data.message || 'Profil Anda belum memenuhi syarat lowongan ini.');
         }
     } catch (error) {
         console.error('Error validating job:', error);
-        alert('Gagal memvalidasi lowongan. Silakan coba lagi.');
+        hvNotify('error', 'Gagal Memvalidasi', 'Terjadi kesalahan saat memvalidasi lowongan.');
     }
 }
 
-async function validateGeneralRequirements() {
+async function uploadGeneralCV() {
     try {
         const response = await fetch('/users/api/validate-profile/');
         const data = await response.json();
-        
         if (data.valid) {
-            // Profil lengkap, redirect ke upload
             window.location.href = "{% url 'users:uploadcv' %}";
         } else {
-            // Tampilkan modal validasi gagal
-            document.getElementById('validationMessage').textContent = data.message;
-            document.getElementById('validationModal').classList.remove('hidden');
+            openValidationModal(data.message || 'Silakan lengkapi profil Anda terlebih dahulu.');
         }
     } catch (error) {
         console.error('Error validating profile:', error);
-        alert('Gagal memvalidasi profil. Silakan coba lagi.');
+        hvNotify('error', 'Gagal Memvalidasi', 'Terjadi kesalahan saat memvalidasi profil.');
     }
 }
 
-function uploadGeneralCV() {
-    // Upload CV tanpa job spesifik
-    validateGeneralRequirements();
-}
-
-// Close modals when clicking outside
-window.onclick = function(event) {
+window.addEventListener('click', function(event) {
     const jobModal = document.getElementById('jobSelectionModal');
     const validationModal = document.getElementById('validationModal');
-    
-    if (event.target === jobModal) {
-        closeJobModal();
-    }
-    if (event.target === validationModal) {
-        closeValidationModal();
-    }
-}
-</script>
+    const lightboxModal = document.getElementById('cvLightboxModal');
+    if (event.target === jobModal) closeJobModal();
+    if (event.target === validationModal) closeValidationModal();
+    if (event.target === lightboxModal) closeCvLightbox();
+});
 
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeJobModal();
+        closeValidationModal();
+        closeCvLightbox();
+    }
+});
+</script>
 {% endblock %}

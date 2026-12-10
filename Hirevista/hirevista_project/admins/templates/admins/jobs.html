@@ -1,208 +1,200 @@
-<!--admins/templates/admins/jobs.html-->
+<!-- admins/templates/admins/jobs.html -->
 {% extends 'base_admins.html' %}
-{% load static %}
-{% load humanize %}
-{% block title %}Daftar Pekerjaan - Hire Vista{% endblock %}
+{% load static humanize %}
 
-{% block extra_head %}
-<style>
-    .countdown-timer {
-        font-family: 'Courier New', monospace;
-        font-weight: bold;
-    }
-    .status-active { background-color: #10b981; }
-    .status-expired { background-color: #ef4444; }
-    .status-inactive { background-color: #6b7280; }
-    .pulse-animation { animation: pulse 2s infinite; }
-    @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.5; }
-    }
-</style>
-{% endblock %}
+{% block title %}Lowongan Kerja | HireVista{% endblock %}
+{% block header_title %}Lowongan Kerja{% endblock %}
 
 {% block content %}
-<div class="container mx-auto px-4 py-8">
-    <!-- Header dan Pencarian -->
-    <div class="flex flex-col md:flex-row justify-between items-center mb-8">
-        <h1 class="text-2xl font-bold text-gray-800 mb-4 md:mb-0">Daftar Lowongan Pekerjaan</h1>
-        <div class="w-full md:w-1/3">
-            <form method="get" class="flex">
-                <input type="text" name="search" value="{{ search_query|default:'' }}" 
-                       class="w-full px-4 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                       placeholder="Cari lowongan...">
-                <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-r-lg hover:bg-indigo-700">
-                    <i class='bx bx-search'></i>
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Header & Search -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4" data-gsap="hero">
+        <div data-gsap-item>
+            <h1 class="text-2xl sm:text-3xl font-display font-extrabold text-slate-900 tracking-tight">Daftar Lowongan Kerja</h1>
+        </div>
+
+        <div data-gsap-item class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <form method="get" class="flex w-full sm:w-72">
+                <input type="text" name="search" value="{{ search_query|default:'' }}"
+                       aria-label="Cari lowongan"
+                       class="w-full px-4 py-2.5 text-sm bg-white border border-slate-300 rounded-l-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                       placeholder="Cari judul atau departemen...">
+                <button type="submit" aria-label="Cari"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-r-xl transition-colors cursor-pointer">
+                    <i class="bx bx-search text-lg"></i>
                 </button>
             </form>
+
+            <a href="{% url 'admins:job_create' %}"
+               class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap">
+                <i class="bx bx-plus text-lg"></i> Tambah Lowongan
+            </a>
         </div>
     </div>
 
-    <!-- Daftar Lowongan -->
-    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <!-- Jobs List -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
         {% if jobs %}
-            <div class="divide-y divide-gray-200">
-                {% for job in jobs %}
-                <div class="p-6 hover:bg-gray-50 transition-colors">
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-                        <div class="mb-4 md:mb-0 flex-1">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="flex items-center space-x-3">
-                                    <h2 class="text-xl font-semibold text-gray-800">{{ job.title }}</h2>
-                                    {% if job.match_threshold > 0 %}
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                                            <i class='bx bx-target-lock mr-1'></i> {{ job.match_threshold }}% min
-                                        </span>
-                                    {% endif %}
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                    {% if job.is_active and not job.is_expired %}
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium text-white status-active">
-                                            <i class='bx bx-check-circle mr-1'></i> Aktif
-                                        </span>
-                                    {% elif job.is_expired %}
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium text-white status-expired">
-                                            <i class='bx bx-time mr-1'></i> Berakhir
-                                        </span>
-                                    {% else %}
-                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium text-white status-inactive">
-                                            <i class='bx bx-pause-circle mr-1'></i> Nonaktif
-                                        </span>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        
-                            <div class="flex items-center mt-2 text-sm text-gray-600">
-                                <span class="flex items-center mr-4">
-                                    <i class='bx bx-buildings mr-1'></i> {{ job.department }}
-                                </span>
-                                <span class="flex items-center">
-                                    <i class='bx bx-map mr-1'></i> {{ job.location }}
-                                </span>
-                            </div>
-                        
-                            {% if job.is_active and not job.is_expired %}
-                                <div class="mt-2 flex items-center text-sm">
-                                    <i class='bx bx-time-five mr-1 text-orange-500'></i>
-                                    <span class="text-orange-600 font-medium">Berakhir dalam:</span>
-                                    <span class="countdown-timer ml-2 text-orange-700" 
-                                          data-expires="{{ job.expires_at|date:'c' }}" 
-                                          data-job-id="{{ job.id }}">
-                                        <span class="pulse-animation">Menghitung...</span>
-                                    </span>
-                                </div>
-                            {% elif job.is_expired %}
-                                <div class="mt-2 flex items-center text-sm text-red-600">
-                                    <i class='bx bx-x-circle mr-1'></i>
-                                    <span>Lowongan telah berakhir pada {{ job.expires_at|date:"d M Y H:i" }}</span>
-                                </div>
-                            {% endif %}
-                        
-                            <div class="mt-2">
-                                <span class="inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full mr-2">
-                                    {{ job.get_job_type_display }}
-                                </span>
-                                <span class="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">
-                                    {{ job.get_experience_level_display }}
-                                </span>
-                            </div>
-                        </div>                        
-                        
-                        <div class="flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-2">
-                            <!-- Toggle Active/Inactive Button -->
-                            <form method="post" action="{% url 'admins:job_toggle_status' job.id %}" class="inline">
-                                {% csrf_token %}
-                                {% if job.is_active %}
-                                    <button type="submit" 
-                                            class="inline-flex items-center px-3 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 transition-colors"
-                                            title="Nonaktifkan lowongan">
-                                        <i class='bx bx-pause mr-1'></i> Nonaktifkan
-                                    </button>
-                                {% else %}
-                                    <button type="submit" 
-                                            class="inline-flex items-center px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-                                            title="Aktifkan lowongan">
-                                        <i class='bx bx-play mr-1'></i> Aktifkan
-                                    </button>
-                                {% endif %}
-                            </form>
-                            
-                            <a href="{% url 'admins:job_edit' job.id %}" 
-                               class="inline-flex items-center px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
-                                <i class='bx bx-edit mr-1'></i> Edit
+        <div class="divide-y divide-slate-100" data-gsap="stagger">
+            {% for job in jobs %}
+            <div data-gsap-item class="p-5 sm:p-6 hover:bg-slate-50/70 transition-colors">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2.5 mb-2">
+                            <a href="{% url 'admins:job_detail' job.id %}"
+                               class="text-lg font-display font-bold text-slate-900 hover:text-indigo-600 transition-colors">
+                                {{ job.title }}
                             </a>
-                            
-                            <form method="post" action="{% url 'admins:job_delete' job.id %}" 
-                                  onsubmit="return confirm('Apakah Anda yakin ingin menghapus lowongan ini?');" class="inline">
-                                {% csrf_token %}
-                                <button type="submit" 
-                                        class="inline-flex items-center px-3 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors">
-                                    <i class='bx bx-trash mr-1'></i> Hapus
-                                </button>
-                            </form>
+
+                            {% if job.is_active and not job.is_expired %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20">
+                                <i class="bx bx-check-circle"></i> Aktif
+                            </span>
+                            {% elif job.is_expired %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 ring-1 ring-rose-600/20">
+                                <i class="bx bx-time"></i> Berakhir
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                                <i class="bx bx-pause-circle"></i> Nonaktif
+                            </span>
+                            {% endif %}
+
+                            {% if job.match_threshold > 0 %}
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 ring-1 ring-violet-600/20">
+                                <i class="bx bx-target-lock"></i> Min. {{ job.match_threshold }}%
+                            </span>
+                            {% endif %}
                         </div>
+
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600">
+                            <span class="inline-flex items-center gap-1">
+                                <i class="bx bx-buildings text-sm text-slate-400"></i> {{ job.department }}
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <i class="bx bx-map text-sm text-slate-400"></i> {{ job.location }}
+                            </span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium">
+                                {{ job.get_job_type_display }}
+                            </span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium">
+                                {{ job.get_experience_level_display }}
+                            </span>
+                        </div>
+
+                        {% if job.is_active and not job.is_expired and job.expires_at %}
+                        <div class="mt-2.5 inline-flex items-center gap-1.5 text-xs bg-amber-50 text-amber-800 px-2.5 py-1 rounded-lg">
+                            <i class="bx bx-time-five text-sm text-amber-600"></i>
+                            <span>Berakhir dalam:</span>
+                            <span class="countdown-timer font-mono font-bold text-amber-900"
+                                  data-expires="{{ job.expires_at|date:'c' }}"
+                                  data-job-id="{{ job.id }}">
+                                <span class="animate-pulse">Menghitung...</span>
+                            </span>
+                        </div>
+                        {% elif job.is_expired and job.expires_at %}
+                        <div class="mt-2 inline-flex items-center gap-1.5 text-xs text-rose-600 font-medium">
+                            <i class="bx bx-x-circle text-sm"></i>
+                            <span>Berakhir pada {{ job.expires_at|date:"d M Y H:i" }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <a href="{% url 'admins:job_detail' job.id %}"
+                           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                            <i class="bx bx-show text-base"></i> Detail
+                        </a>
+
+                        <form method="post" action="{% url 'admins:job_toggle_status' job.id %}" class="inline">
+                            {% csrf_token %}
+                            {% if job.is_active %}
+                            <button type="submit"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 ring-1 ring-amber-600/20 text-xs font-semibold transition-colors cursor-pointer"
+                                    title="Nonaktifkan lowongan">
+                                <i class="bx bx-pause text-base"></i> Nonaktifkan
+                            </button>
+                            {% else %}
+                            <button type="submit"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 ring-1 ring-emerald-600/20 text-xs font-semibold transition-colors cursor-pointer"
+                                    title="Aktifkan lowongan">
+                                <i class="bx bx-play text-base"></i> Aktifkan
+                            </button>
+                            {% endif %}
+                        </form>
+
+                        <a href="{% url 'admins:job_edit' job.id %}"
+                           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
+                            <i class="bx bx-edit text-base"></i> Edit
+                        </a>
+
+                        <form method="post" action="{% url 'admins:job_delete' job.id %}"
+                              onsubmit="return confirm('Apakah Anda yakin ingin menghapus lowongan ini?');" class="inline">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-colors cursor-pointer">
+                                <i class="bx bx-trash text-base"></i> Hapus
+                            </button>
+                        </form>
                     </div>
                 </div>
-                {% endfor %}
             </div>
+            {% endfor %}
+        </div>
         {% else %}
-            <div class="p-8 text-center">
-                <i class='bx bx-package text-5xl text-gray-300 mb-4'></i>
-                <p class="text-gray-600">Belum ada lowongan yang tersedia.</p>
-            </div>
+        <div class="p-14 text-center">
+            <span class="inline-flex w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 items-center justify-center mb-3">
+                <i class="bx bx-briefcase text-3xl"></i>
+            </span>
+            <p class="text-base font-display font-bold text-slate-800">Belum ada lowongan yang tersedia</p>
+            <p class="text-sm text-slate-500 mt-1 mb-5">Mulai dengan menambahkan lowongan pertama perusahaan Anda.</p>
+            <a href="{% url 'admins:job_create' %}"
+               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">
+                <i class="bx bx-plus text-lg"></i> Tambah Lowongan Baru
+            </a>
+        </div>
         {% endif %}
     </div>
-
-    <!-- Tombol Tambah -->
-    <div class="mt-8 text-center">
-        <a href="{% url 'admins:job_create' %}" 
-           class="inline-flex items-center px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors hover:-translate-y-1">
-            <i class='bx bx-plus mr-2'></i> Tambah Lowongan Baru
-        </a>
-    </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-// Countdown Timer Function
-function updateCountdowns() {
-    const countdownElements = document.querySelectorAll('.countdown-timer');
-    
-    countdownElements.forEach(element => {
-        const expiresAt = new Date(element.getAttribute('data-expires'));
-        const now = new Date();
-        const timeLeft = expiresAt - now;
-        
-        if (timeLeft > 0) {
-            const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
-            
-            let countdownText = '';
-            if (days > 0) {
-                countdownText = `${days}h ${hours}j ${minutes}m ${seconds}d`;
-            } else if (hours > 0) {
-                countdownText = `${hours}j ${minutes}m ${seconds}d`;
-            } else if (minutes > 0) {
-                countdownText = `${minutes}m ${seconds}d`;
-            } else {
-                countdownText = `${seconds}d`;
-            }
-            
-            element.innerHTML = countdownText;
-            element.classList.remove('pulse-animation');
-        } else {
-            element.innerHTML = '<span class="text-red-600">Berakhir</span>';
-            element.classList.add('pulse-animation');
-            // Refresh page after expiry to update status
-            setTimeout(() => location.reload(), 2000);
-        }
-    });
-}
+document.addEventListener('DOMContentLoaded', function() {
+    let reloadScheduled = false;
 
-// Update countdown every second
-setInterval(updateCountdowns, 1000);
-// Initial update
-updateCountdowns();
+    function updateCountdowns() {
+        const elements = document.querySelectorAll('.countdown-timer');
+        if (!elements.length) return;
+
+        const now = new Date();
+        elements.forEach(el => {
+            const expiresAt = new Date(el.getAttribute('data-expires'));
+            const timeLeft = expiresAt - now;
+
+            if (timeLeft > 0) {
+                const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+
+                if (days > 0) el.textContent = `${days}h ${hours}j ${minutes}m ${seconds}d`;
+                else if (hours > 0) el.textContent = `${hours}j ${minutes}m ${seconds}d`;
+                else if (minutes > 0) el.textContent = `${minutes}m ${seconds}d`;
+                else el.textContent = `${seconds}d`;
+            } else {
+                el.innerHTML = '<span class="text-rose-600">Berakhir</span>';
+                if (!reloadScheduled) {
+                    reloadScheduled = true;
+                    setTimeout(() => window.location.reload(), 3000);
+                }
+            }
+        });
+    }
+
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+});
 </script>
 {% endblock %}

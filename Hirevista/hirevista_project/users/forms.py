@@ -14,7 +14,7 @@ class users_CVUploadForm(forms.ModelForm):
                 'accept': '.pdf,.doc,.docx',
             }),
             'job_requirement': forms.Select(attrs={
-                'class': 'block w-full mt-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 text-gray-900',
+                'class': 'hv-field mt-1',
                 'id': 'job-requirement-select',
             }),
         }

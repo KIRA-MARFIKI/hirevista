@@ -1,525 +1,570 @@
+<!-- users/templates/base_users.html -->
+{% load static %}
 <!DOCTYPE html>
-<html lang="en" class="bg-black text-white">
+<html lang="id" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Hi!reVista{% endblock %}</title>
-    
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>{% block title %}HireVista{% endblock %}</title>
+
+    <link rel="icon" type="image/webp" href="{% static 'img/icon_hirevista.webp' %}?v=20261210d">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
-    <script src="https://kit.fontawesome.com/a2d9d5c6b1.js" crossorigin="anonymous"></script>
-    
-    <style>
-        .star-rating {
-            display: flex;
-            flex-direction: row-reverse;
-            justify-content: flex-end;
-        }
-        .star-rating input[type="radio"] {
-            display: none;
-        }
-        .star-rating label {
-            cursor: pointer;
-            padding: 0 5px;
-            color: #ccc;
-            transition: color 0.2s ease-in-out;
-            font-size: 2rem;
-        }
-        .star-rating label:hover,
-        .star-rating label:hover ~ label {
-            color: #fbbf24;
-        }
-        .star-rating input[type="radio"]:checked ~ label {
-            color: #fbbf24;
-        }
-        
-        .submit-button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        
-        @media (max-width: 768px) {
-            .navbar-links {
-                flex-direction: column;
-                gap: 20px;
-                padding: 10px 0;
-            }
-            .history-modal-content {
-                max-width: 90%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="{% static 'css/dist/styles.css' %}?v=20261210d">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="{% static 'js/dist/app.js' %}?v=20261210d" defer></script>
+
+    {% block extra_css %}{% endblock %}
 </head>
 
-<body class="font-sans">
-    <nav class="bg-black text-white py-4">
-        <div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
-            <div class="text-5xl font-bold text-indigo-400 flex items-center">
-                <i class="fas fa-graduation-cap mr-2"></i>
-                Hi!revista
-                <span class="text-[0.6rem] bg-orange-300 text-orange-900 font-bold px-2 py-1 rounded-full uppercase ml-2">
-                    Beta
-                </span>
-            </div>
-            
-            <div class="hidden md:flex space-x-6 items-center navbar-links">
-                <a href="{% url 'users:dashboard' %}" class="text-xl hover:text-indigo-400">Dashboard</a>
-                <a class="text-xl hover:text-indigo-400 cursor-pointer" id="openHistory">History</a>
-                
-                <div class="relative">
-                    <button id="settings-dropdown" class="text-xl hover:text-indigo-400 flex items-center focus:outline-none">
-                        {% if user.is_authenticated %}Settings{% else %}Settings{% endif %}
-                        <i class="fas fa-chevron-down ml-1 text-sm"></i>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-500/20 selection:text-indigo-900"
+      x-data="{ mobileMenuOpen: false }">
+
+    <!-- Top Scroll Reading Progress Bar -->
+    <div data-gsap="scroll-progress" class="hv-scroll-progress" aria-hidden="true"></div>
+
+    <!-- Sticky Top Navigation (crisp dark Slate surface, high contrast) -->
+    <nav class="hv-navbar sticky top-0 z-40 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Brand -->
+            <a href="{% url 'users:dashboard' %}" class="inline-flex items-center gap-2.5 shrink-0">
+                <img src="{% static 'img/icon_hirevista.webp' %}" width="32" height="32" alt="HireVista" class="w-8 h-8 rounded-lg object-contain ring-1 ring-slate-700">
+                <span class="text-xl font-display font-extrabold tracking-tight text-white">HireVista</span>
+            </a>
+
+            <!-- Desktop Navigation -->
+            <div class="hidden md:flex items-center gap-1.5">
+                {% if user.is_authenticated %}
+                <a href="{% url 'users:uploadcv' %}"
+                   class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors {% if request.resolver_match.url_name == 'uploadcv' %}bg-slate-800 text-white{% else %}text-slate-200 hover:text-white hover:bg-slate-800{% endif %}">
+                    Upload CV
+                </a>
+                <button type="button" id="openHistory"
+                        class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
+                    Riwayat
+                </button>
+
+                <!-- Account Dropdown -->
+                <div class="relative ml-2" x-data="{ open: false }" @click.outside="open = false">
+                    <button type="button" id="settings-dropdown" @click="open = !open"
+                            class="inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer">
+                        <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">
+                            {{ user.full_name|default:user.email|slice:":1"|upper }}
+                        </span>
+                        <span class="text-sm font-medium text-white max-w-[130px] truncate">
+                            {{ user.full_name|default:user.email }}
+                        </span>
+                        <i class="bx bx-chevron-down text-slate-400 text-base transition-transform" :class="{ 'rotate-180': open }" aria-hidden="true"></i>
                     </button>
-                    <div id="settings-menu" class="hidden absolute right-0 mt-2 w-48 bg-gray-800 rounded-md shadow-lg z-50">
+
+                    <div id="settings-menu" x-show="open" x-cloak
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-95"
+                         x-transition:enter-end="opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100"
+                         x-transition:leave-end="opacity-0 scale-95"
+                         class="absolute right-0 mt-2 w-56 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl py-1.5 z-50">
+                        <div class="px-4 py-2.5 border-b border-slate-800">
+                            <p class="text-xs font-semibold text-white truncate">{{ user.full_name|default:"Kandidat" }}</p>
+                            <p class="text-[11px] text-slate-400 truncate">{{ user.email }}</p>
+                        </div>
+                        <button type="button" id="openSettingsBtn" @click="open = false; toggleSettings()"
+                                class="w-full text-left flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer">
+                            <i class="bx bx-user-circle text-lg text-indigo-400" aria-hidden="true"></i>
+                            Akun &amp; Password
+                        </button>
+                        <a href="{% url 'users:uploadcv' %}"
+                           class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 hover:text-white transition-colors">
+                            <i class="bx bx-cloud-upload text-lg text-indigo-400" aria-hidden="true"></i>
+                            Upload CV Baru
+                        </a>
+                        <div class="my-1 border-t border-slate-800"></div>
+                        <a href="{% url 'users:logout' %}"
+                           class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-950 hover:text-rose-200 transition-colors">
+                            <i class="bx bx-log-out text-lg" aria-hidden="true"></i>
+                            Keluar
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                <a href="{% url 'accounts:login' %}"
+                   class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-800 border border-slate-700 transition-colors">
+                    Masuk
+                </a>
+                <a href="{% url 'accounts:signup' %}" data-gsap-btn="tactile"
+                   class="ml-1 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors">
+                    Daftar Gratis
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Mobile Hamburger Button -->
+            <button type="button" id="menu-toggle" @click="mobileMenuOpen = !mobileMenuOpen"
+                    :aria-expanded="mobileMenuOpen.toString()"
+                    aria-label="Buka menu navigasi"
+                    class="md:hidden p-2 rounded-lg text-slate-200 hover:text-white hover:bg-slate-800 transition-colors">
+                <i class="bx text-2xl" :class="mobileMenuOpen ? 'bx-x' : 'bx-menu'" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Slide-Down Drawer -->
+        <div id="dropdown-menu" x-show="mobileMenuOpen" x-cloak
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 -translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 translate-y-0"
+             x-transition:leave-end="opacity-0 -translate-y-2"
+             class="md:hidden border-t border-slate-800 bg-slate-950 px-4 py-4 space-y-1.5">
+            {% if user.is_authenticated %}
+            <a href="{% url 'users:uploadcv' %}" @click="mobileMenuOpen = false"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800">
+                <i class="bx bx-cloud-upload text-lg text-indigo-400" aria-hidden="true"></i> Upload CV
+            </a>
+            <button type="button" id="openHistoryMobile" @click="mobileMenuOpen = false; toggleHistory()"
+                    class="w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800">
+                <i class="bx bx-history text-lg text-indigo-400" aria-hidden="true"></i> Riwayat Analisis
+            </button>
+            <button type="button" @click="mobileMenuOpen = false; toggleSettings()"
+                    class="w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800">
+                <i class="bx bx-user-circle text-lg text-indigo-400" aria-hidden="true"></i> Akun &amp; Password
+            </button>
+            <div class="pt-2 mt-2 border-t border-slate-800">
+                <a href="{% url 'users:logout' %}"
+                   class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-rose-400 hover:bg-rose-950">
+                    <i class="bx bx-log-out text-lg" aria-hidden="true"></i> Keluar
+                </a>
+            </div>
+            {% else %}
+            <div class="pt-2 mt-2 border-t border-slate-800 grid grid-cols-2 gap-2">
+                <a href="{% url 'accounts:login' %}"
+                   class="text-center px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-900 border border-slate-700 text-white hover:bg-slate-800">
+                    Masuk
+                </a>
+                <a href="{% url 'accounts:signup' %}"
+                   class="text-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-500">
+                    Daftar
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Global Django Flash Messages -->
+    {% if messages %}
+    <div id="popup-alert" class="flash-message-container" aria-live="polite">
+        {% for message in messages %}
+        <div role="alert"
+             x-data="{ show: true }"
+             x-show="show"
+             x-cloak
+             x-init="setTimeout(() => show = false, 6000)"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-x-6"
+             x-transition:enter-end="opacity-100 translate-x-0"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100 translate-x-0"
+             x-transition:leave-end="opacity-0 translate-x-6"
+             class="flex items-start gap-3 p-4 rounded-xl shadow-xl border text-sm font-medium
+             {% if 'error' in message.tags %}bg-rose-600 border-rose-500 text-white
+             {% elif 'success' in message.tags %}bg-emerald-600 border-emerald-500 text-white
+             {% elif 'warning' in message.tags %}bg-amber-500 border-amber-400 text-slate-950
+             {% else %}bg-indigo-600 border-indigo-500 text-white{% endif %}">
+            <i class="bx {% if 'error' in message.tags %}bx-error-circle{% elif 'success' in message.tags %}bx-check-circle{% elif 'warning' in message.tags %}bx-error{% else %}bx-info-circle{% endif %} text-xl shrink-0 mt-0.5" aria-hidden="true"></i>
+            <span class="flex-1 leading-relaxed">{{ message }}</span>
+            <button type="button" @click="show = false" aria-label="Tutup notifikasi" class="opacity-80 hover:opacity-100 transition-opacity">
+                <i class="bx bx-x text-xl" aria-hidden="true"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content (full-bleed ready) -->
+    <main class="flex-1 w-full">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Unified Footer with Feedback -->
+    <footer class="bg-slate-950 text-slate-300 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                <!-- Brand Column -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="inline-flex items-center gap-2.5">
+                        <img src="{% static 'img/icon_hirevista.webp' %}" width="32" height="32" alt="HireVista" class="w-8 h-8 rounded-lg object-contain">
+                        <span class="text-xl font-display font-extrabold tracking-tight text-white">HireVista</span>
+                    </div>
+                    <p class="text-sm text-slate-300 leading-relaxed max-w-sm">
+                        Platform analisis kecocokan CV dan lowongan untuk membantu kandidat menemukan peran yang relevan serta mempercepat seleksi tim HR.
+                    </p>
+                    <p class="text-xs text-slate-400 pt-2">&copy; {% now "Y" %} HireVista. All rights reserved.</p>
+                </div>
+
+                <!-- Feedback Form Column -->
+                <div class="lg:col-span-7">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+                        <h4 class="text-base font-display font-bold text-white mb-1">Kirim Masukan Anda</h4>
+                        <p class="text-xs text-slate-400 mb-4">Bantu kami meningkatkan kualitas analisis CV dan rekomendasi lowongan.</p>
+
                         {% if user.is_authenticated %}
-                            <a id="openSettingsBtn" class="block px-4 py-2 hover:bg-gray-700 rounded cursor-pointer">
-                                <i class="fas fa-user-circle mr-2"></i>Accounts
-                            </a>
-                            <a href="{% url 'users:uploadcv' %}" class="block px-4 py-2 text-white hover:bg-gray-700 rounded-t-md">
-                                <i class="fas fa-upload mr-2"></i>Upload CV
-                            </a>
-                            <a href="{% url 'users:logout' %}" class="block px-4 py-2 text-red-400 hover:bg-gray-700 rounded-b-md">
-                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
-                            </a>
+                        <form id="feedbackForm" method="post" action="{% url 'users:submit_feedback' %}" class="space-y-4">
+                            {% csrf_token %}
+                            <div>
+                                <textarea id="id_feedback_text"
+                                          name="feedback_text"
+                                          class="hv-field-dark"
+                                          rows="3"
+                                          placeholder="Bagikan pengalaman atau saran Anda..."
+                                          aria-label="Komentar masukan Anda">{{ feedback_form.feedback_text.value|default_if_none:"" }}</textarea>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-sm font-medium text-slate-300">Rating:</span>
+                                    <div class="star-rating" role="radiogroup" aria-label="Pilih rating bintang">
+                                        <input type="radio" id="star5" name="rating" value="5">
+                                        <label for="star5" title="5 bintang"><i class="bx bxs-star" aria-hidden="true"></i></label>
+                                        <input type="radio" id="star4" name="rating" value="4">
+                                        <label for="star4" title="4 bintang"><i class="bx bxs-star" aria-hidden="true"></i></label>
+                                        <input type="radio" id="star3" name="rating" value="3">
+                                        <label for="star3" title="3 bintang"><i class="bx bxs-star" aria-hidden="true"></i></label>
+                                        <input type="radio" id="star2" name="rating" value="2">
+                                        <label for="star2" title="2 bintang"><i class="bx bxs-star" aria-hidden="true"></i></label>
+                                        <input type="radio" id="star1" name="rating" value="1">
+                                        <label for="star1" title="1 bintang"><i class="bx bxs-star" aria-hidden="true"></i></label>
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="submitFeedbackBtn"
+                                        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                        disabled>
+                                    <i class="bx bx-send text-base" aria-hidden="true"></i>
+                                    Kirim Masukan
+                                </button>
+                            </div>
+                        </form>
                         {% else %}
-                            <a href="{% url 'accounts:login' %}" class="block px-4 py-2 text-white hover:bg-gray-700 rounded-t-md">
-                                <i class="fas fa-sign-in-alt mr-2"></i>Login
-                            </a>
-                            <a href="{% url 'accounts:signup' %}" class="block px-4 py-2 text-white hover:bg-gray-700 rounded-b-md">
-                                <i class="fas fa-user-plus mr-2"></i>Register
-                            </a>
+                        <p class="text-sm text-slate-400">
+                            Silakan <a href="{% url 'accounts:login' %}" class="text-indigo-400 font-semibold hover:text-indigo-300 underline">masuk ke akun Anda</a> untuk mengirimkan masukan.
+                        </p>
                         {% endif %}
                     </div>
                 </div>
             </div>
         </div>
-    </nav>
-
-    <main class="px-6 py-6">
-        {% block content %}{% endblock %}
-    </main>
-
-    <footer class="bg-gray-900 text-white py-10 px-6">
-        <div class="max-w-5xl mx-auto">
-            <h4 class="text-xl font-bold mb-4">Send us your feedback</h4>
-            
-            {% if user.is_authenticated %}
-                <form id="feedbackForm" method="post" action="{% url 'users:submit_feedback' %}" class="mb-4">
-                    {% csrf_token %}
-                    <div class="mb-4">
-                        <textarea id="id_feedback_text" 
-                                  name="feedback_text" 
-                                  class="w-full bg-gray-800 border border-gray-700 rounded-lg p-4 text-white mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500" 
-                                  rows="4" 
-                                  placeholder="Your feedback..." 
-                                  aria-label="Your feedback">{{ feedback_form.feedback_text.value|default_if_none:"" }}</textarea>
-                    </div>
-                    
-                    <div class="flex items-center mb-4">
-                        <span class="mr-2 text-lg">Rating:</span>
-                        <div class="star-rating">
-                            <input type="radio" id="star5" name="rating" value="5" class="hidden">
-                            <label for="star5" title="5 stars"><i class='bx bxs-star'></i></label>
-                            <input type="radio" id="star4" name="rating" value="4" class="hidden">
-                            <label for="star4" title="4 stars"><i class='bx bxs-star'></i></label>
-                            <input type="radio" id="star3" name="rating" value="3" class="hidden">
-                            <label for="star3" title="3 stars"><i class='bx bxs-star'></i></label>
-                            <input type="radio" id="star2" name="rating" value="2" class="hidden">
-                            <label for="star2" title="2 stars"><i class='bx bxs-star'></i></label>
-                            <input type="radio" id="star1" name="rating" value="1" class="hidden">
-                            <label for="star1" title="1 star"><i class='bx bxs-star'></i></label>
-                        </div>
-                    </div>
-                    
-                    <button type="submit" id="submitFeedbackBtn" class="bg-indigo-600 px-4 py-2 rounded hover:bg-indigo-700 submit-button" disabled>
-                        Submit Feedback
-                    </button>
-                </form>
-            {% else %}
-                <p class="text-gray-400">
-                    Silakan <a href="{% url 'accounts:login' %}" class="text-indigo-400 hover:underline">login</a> untuk mengirim umpan balik.
-                </p>
-            {% endif %}
-            
-            <p class="mt-6 text-sm text-gray-400">&copy; 2025 Hi!reVista. All rights reserved.</p>
-        </div>
     </footer>
 
     {% if user.is_authenticated %}
-        <div id="historyModal" class="fixed inset-0 bg-black bg-opacity-70 hidden z-50 flex justify-center items-center p-4">
-            <div class="bg-gray-800 rounded-lg w-full max-w-2xl mx-auto p-6 shadow-lg border border-gray-700">    
-                <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
-                    <h3 class="text-2xl font-bold text-indigo-400">Riwayat Analisis CV</h3>
-                    <button onclick="toggleHistory()" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+    <!-- History Modal -->
+    <div id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle"
+         class="fixed inset-0 bg-slate-950/60 hidden z-50 justify-center items-center p-4">
+        <div class="bg-white text-slate-900 rounded-xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-200 shrink-0">
+                <div>
+                    <h3 id="historyModalTitle" class="text-lg font-display font-bold text-slate-900">Riwayat Analisis CV</h3>
+                    <p class="text-xs text-slate-600">Daftar lamaran dan hasil pencocokan CV Anda</p>
                 </div>
-                
-                <div class="overflow-y-auto pr-2">
-                    {% if user_history %}
-                        <ul class="space-y-4">
-                            {% for item in user_history %}
-                                <li class="bg-gray-900 p-4 rounded-lg flex items-center justify-between hover:bg-gray-700 transition-colors duration-200">
-                                    <div>
-                                        <p class="font-bold text-lg text-white">
-                                            {{ item.upload.job_requirement.title|default:"Posisi Tidak Spesifik" }}
-                                        </p>
-                                        <p class="text-sm text-gray-400">
-                                            {{ item.upload.job_requirement.company.company_name|default:"Perusahaan Tidak Diketahui" }}
-                                        </p>
-                                        <p class="text-xs text-gray-500 mt-1">
-                                            Diunggah: {{ item.upload.uploaded_at|date:"d M Y, H:i" }}
-                                        </p>
-                                    </div>
-                                    
-                                    <div class="text-right">
-                                        {% if item.upload.status == 'diterima' %}
-                                            <span class="text-sm font-medium bg-green-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-check-circle mr-1'></i>Disetujui
-                                            </span>
-                                        {% elif item.upload.status == 'ditolak' %}
-                                            <span class="text-sm font-medium bg-red-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-x-circle mr-1'></i>Ditolak
-                                            </span>
-                                        {% elif item.upload.status == 'completed' %}
-                                            <span class="text-sm font-medium bg-green-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-check mr-1'></i>Selesai
-                                            </span>
-                                        {% elif item.upload.status == 'menunggu' %}
-                                            <span class="text-sm font-medium bg-amber-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-time mr-1'></i>Menunggu Review
-                                            </span>
-                                        {% elif item.upload.status == 'processing' or item.upload.status == 'pending' %}
-                                            <span class="text-sm font-medium bg-blue-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-loader-alt mr-1'></i>Proses
-                                            </span>
-                                        {% elif item.upload.status == 'failed' %}
-                                            <span class="text-sm font-medium bg-red-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-error-circle mr-1'></i>Gagal
-                                            </span>
-                                        {% else %}
-                                            <span class="text-sm font-medium bg-gray-600 text-white px-3 py-1 rounded-full flex items-center justify-center">
-                                                <i class='bx bx-help-circle mr-1'></i>{{ item.upload.status|title }}
-                                            </span>
-                                        {% endif %}
-                                        
-                                        <a href="{% url 'users:hasil_analisis_detail' item.upload.id %}" class="block mt-2 text-indigo-400 hover:underline text-sm">
-                                            <i class='bx bx-show mr-1'></i>Lihat Detail
-                                        </a>
-                                    </div>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <p class="text-gray-400 text-center py-8">Belum ada riwayat analisis CV.</p>
-                    {% endif %}
+                <button type="button" onclick="toggleHistory()" aria-label="Tutup riwayat"
+                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                    <i class="bx bx-x text-2xl" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1">
+                {% if user_history %}
+                <ul class="space-y-3">
+                    {% for item in user_history %}
+                    <li class="bg-slate-50 border border-slate-200 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-indigo-300 transition-colors">
+                        <div class="min-w-0">
+                            <p class="font-display font-bold text-slate-900 truncate">
+                                {{ item.upload.job_requirement.title|default:"Posisi Tidak Spesifik" }}
+                            </p>
+                            <p class="text-sm text-slate-600 truncate">
+                                {{ item.upload.job_requirement.company.company_name|default:"Perusahaan Tidak Diketahui" }}
+                            </p>
+                            <p class="text-xs text-slate-600 mt-1">
+                                <i class="bx bx-calendar align-middle mr-1" aria-hidden="true"></i>{{ item.upload.uploaded_at|date:"d M Y, H:i" }}
+                            </p>
+                        </div>
+
+                        <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                            {% if item.upload.status == 'diterima' %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 px-2.5 py-1 rounded-full">
+                                    <i class="bx bx-check-circle" aria-hidden="true"></i> Disetujui
+                                </span>
+                            {% elif item.upload.status == 'ditolak' %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-rose-50 text-rose-700 ring-1 ring-rose-600/20 px-2.5 py-1 rounded-full">
+                                    <i class="bx bx-x-circle" aria-hidden="true"></i> Ditolak
+                                </span>
+                            {% elif item.upload.status == 'completed' %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 px-2.5 py-1 rounded-full">
+                                    <i class="bx bx-check" aria-hidden="true"></i> Selesai
+                                </span>
+                            {% elif item.upload.status == 'menunggu' %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 px-2.5 py-1 rounded-full">
+                                    <i class="bx bx-time" aria-hidden="true"></i> Menunggu Review
+                                </span>
+                            {% elif item.upload.status == 'processing' or item.upload.status == 'pending' %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-sky-50 text-sky-700 ring-1 ring-sky-600/20 px-2.5 py-1 rounded-full">
+                                    <i class="bx bx-loader-alt animate-spin" aria-hidden="true"></i> Diproses
+                                </span>
+                            {% elif item.upload.status == 'failed' %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-rose-50 text-rose-700 ring-1 ring-rose-600/20 px-2.5 py-1 rounded-full">
+                                    <i class="bx bx-error-circle" aria-hidden="true"></i> Gagal
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+                                    {{ item.upload.status|title }}
+                                </span>
+                            {% endif %}
+
+                            <a href="{% url 'users:hasil_analisis_detail' item.upload.id %}"
+                               class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
+                                <i class="bx bx-show text-sm" aria-hidden="true"></i> Lihat Detail
+                            </a>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="text-center py-10">
+                    <span class="inline-flex w-12 h-12 rounded-xl bg-slate-100 text-slate-500 items-center justify-center mb-3">
+                        <i class="bx bx-file-blank text-2xl" aria-hidden="true"></i>
+                    </span>
+                    <p class="text-sm font-semibold text-slate-800">Belum ada riwayat analisis CV</p>
+                    <p class="text-xs text-slate-600 mt-1 mb-5">Unggah CV pertama Anda untuk melihat skor kecocokan terhadap lowongan aktif.</p>
+                    <a href="{% url 'users:uploadcv' %}" class="hv-btn-primary">
+                        <i class="bx bx-cloud-upload text-base" aria-hidden="true"></i>
+                        Unggah CV
+                    </a>
                 </div>
+                {% endif %}
             </div>
         </div>
+    </div>
 
-        <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-70 hidden z-50 flex justify-center items-center p-4">
-            <div class="bg-gray-800 rounded-lg w-full max-w-lg mx-auto p-6 shadow-lg border border-gray-700">
-                <div class="flex justify-between items-center mb-4 border-b border-indigo-700 pb-3">
-                    <h3 class="text-2xl font-bold text-white uppercase tracking-wider">ACCOUNTS & SETTINGS</h3>
-                    <button onclick="toggleSettings()" class="text-gray-400 hover:text-white text-3xl leading-none">&times;</button>
+    <!-- Account & Password Settings Modal -->
+    <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle"
+         class="fixed inset-0 bg-slate-950/60 hidden z-50 justify-center items-center p-4">
+        <div class="bg-white text-slate-900 rounded-xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-200 shrink-0">
+                <h3 id="settingsModalTitle" class="text-lg font-display font-bold text-slate-900">Akun &amp; Keamanan</h3>
+                <button type="button" onclick="toggleSettings()" aria-label="Tutup pengaturan"
+                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+                    <i class="bx bx-x text-2xl" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-6">
+                <!-- Profile Info Summary -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-5 border-b border-slate-200">
+                    <div>
+                        <label for="settings_full_name" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Nama</label>
+                        <input id="settings_full_name" type="text" value="{{ user.full_name|default:user.email }}"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700" readonly>
+                    </div>
+                    <div>
+                        <label for="settings_email" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Email</label>
+                        <input id="settings_email" type="email" value="{{ user.email }}"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700" readonly>
+                    </div>
+                    <div>
+                        <label for="settings_gender" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Gender</label>
+                        <input id="settings_gender" type="text" value="{{ user.gender|default:'Belum diatur'|title }}"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700" readonly>
+                    </div>
+                    <div>
+                        <label for="settings_dob" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Tanggal Lahir</label>
+                        <input id="settings_dob" type="text" value="{{ user.date_of_birth|date:'d M Y'|default:'Belum diatur' }}"
+                               class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-700" readonly>
+                    </div>
                 </div>
-                <div class="space-y-4 pb-4 border-b border-gray-700">
-                    <div class="flex items-center">
-                        <label class="text-indigo-400 w-1/3 text-lg font-bold">Nama</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="text" value="{{ user.full_name|default:user.email }}" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" readonly>
-                    </div>
-                    <div class="flex items-center">
-                        <label class="text-indigo-400 w-1/3 text-lg font-bold">Gender</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="text" value="{{ user.gender|default:'Tidak diatur' }}" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" readonly>
-                    </div>
-                    <div class="flex items-center">
-                        <label class="text-indigo-400 w-1/3 text-lg font-bold">Tanggal Lahir</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="text" value="{{ user.date_of_birth|date:'d M Y'|default:'Tidak diatur' }}" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" readonly>
-                    </div>
-                    <div class="flex items-center">
-                        <label class="text-indigo-400 w-1/3 text-lg font-bold">Email</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="email" value="{{ user.email }}" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" readonly>
-                    </div>
-                </div>
-                
-                <form id="passwordChangeForm" class="mt-6">
+
+                <!-- Change Password Form -->
+                <form id="passwordChangeForm" class="space-y-3.5">
                     {% csrf_token %}
-                    <div class="mb-4 flex items-center">
-                        <label for="old_password" class="block text-indigo-400 w-1/3 text-lg font-bold">Password Lama</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="password" id="old_password" name="old_password" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" required>
+                    <h4 class="text-sm font-display font-bold text-slate-900">Ubah Password</h4>
+                    <div>
+                        <label for="old_password" class="block text-xs font-medium text-slate-700 mb-1">Password Lama</label>
+                        <input type="password" id="old_password" name="old_password"
+                               class="hv-field" required>
                     </div>
-                    <div class="mb-4 flex items-center">
-                        <label for="new_password1" class="block text-indigo-400 w-1/3 text-lg font-bold">Password Baru</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="password" id="new_password1" name="new_password1" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" required>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="new_password1" class="block text-xs font-medium text-slate-700 mb-1">Password Baru</label>
+                            <input type="password" id="new_password1" name="new_password1"
+                                   class="hv-field" required>
+                        </div>
+                        <div>
+                            <label for="new_password2" class="block text-xs font-medium text-slate-700 mb-1">Konfirmasi Password</label>
+                            <input type="password" id="new_password2" name="new_password2"
+                                   class="hv-field" required>
+                        </div>
                     </div>
-                    <div class="mb-6 flex items-center">
-                        <label for="new_password2" class="block text-indigo-400 w-1/3 text-lg font-bold">Konfirmasi Password</label>
-                        <span class="text-white mx-2 text-lg">:</span>
-                        <input type="password" id="new_password2" name="new_password2" class="flex-1 px-3 py-2 bg-gray-900 border border-gray-700 rounded-md focus:outline-none focus:border-indigo-500" required>
-                    </div>
-                    <div class="flex justify-end">
-                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-md focus:outline-none focus:shadow-outline">
-                            SAVE
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" class="hv-btn-primary">
+                            Simpan Password
                         </button>
                     </div>
                 </form>
 
-                <div class="mt-8 flex justify-end space-x-4">
-                    <a href="{% url 'users:uploadcv' %}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-full flex items-center">
-                        Upload CV <i class="fas fa-file-alt ml-2"></i>
+                <!-- Quick Links -->
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+                    <a href="{% url 'users:uploadcv' %}"
+                       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold transition-colors">
+                        <i class="bx bx-cloud-upload text-lg" aria-hidden="true"></i> Upload CV
                     </a>
-                    <a href="{% url 'users:logout' %}" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full flex items-center">
-                        Logout <i class="fas fa-sign-out-alt ml-2"></i>
+                    <a href="{% url 'users:logout' %}"
+                       class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition-colors">
+                        <i class="bx bx-log-out text-lg" aria-hidden="true"></i> Keluar
                     </a>
                 </div>
             </div>
         </div>
+    </div>
     {% endif %}
 
+    <!-- Core Candidate Shell Script -->
     <script>
-        const toggleBtn = document.getElementById('menu-toggle');
-        const dropdownMenu = document.getElementById('dropdown-menu');
-        if (toggleBtn && dropdownMenu) {
-            toggleBtn.addEventListener('click', () => {
-                dropdownMenu.classList.toggle('hidden');
-            });
+        function hvNotify(icon, title, text) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: icon, title: title, text: text, confirmButtonColor: '#4f46e5' });
+            } else {
+                alert((title ? title + ': ' : '') + (text || ''));
+            }
         }
 
         function toggleHistory() {
             const modal = document.getElementById('historyModal');
-            if (modal) {
-                modal.classList.toggle('hidden');
-            }
-        }
-        
-        const openHistoryBtn = document.getElementById('openHistory');
-        const openHistoryMobileBtn = document.getElementById('openHistoryMobile');
-        const historyModal = document.getElementById('historyModal');
-        
-        if (openHistoryBtn) {
-            openHistoryBtn.addEventListener('click', toggleHistory);
-        }
-        if (openHistoryMobileBtn) {
-            openHistoryMobileBtn.addEventListener('click', toggleHistory);
-        }
-        if (historyModal) {
-            historyModal.addEventListener('click', function(e) {
-                if (e.target === this) {
-                    toggleHistory();
-                }
-            });
-        }
-
-        const settingsDropdown = document.getElementById('settings-dropdown');
-        const settingsMenu = document.getElementById('settings-menu');
-        
-        if (settingsDropdown && settingsMenu) {
-            settingsDropdown.addEventListener('click', function(e) {
-                e.preventDefault();
-                settingsMenu.classList.toggle('hidden');
-            });
-            
-            document.addEventListener('click', function(e) {
-                if (!settingsDropdown.contains(e.target) && !settingsMenu.contains(e.target)) {
-                    settingsMenu.classList.add('hidden');
-                }
-            });
+            if (!modal) return;
+            const isHidden = modal.classList.contains('hidden');
+            modal.classList.toggle('hidden', !isHidden);
+            modal.classList.toggle('flex', isHidden);
         }
 
         function toggleSettings() {
             const modal = document.getElementById('settingsModal');
-            if (modal) {
-                modal.classList.toggle('hidden');
-            }
-        }
-        
-        const openSettingsButton = document.getElementById('openSettingsBtn'); // Changed ID to avoid conflict
-        if (openSettingsButton) {
-            openSettingsButton.addEventListener('click', function(e) {
-                e.preventDefault();
-                toggleSettings();
-                const settingsMenu = document.getElementById('settings-menu');
-                if (settingsMenu) {
-                    settingsMenu.classList.add('hidden');
-                }
-            });
+            if (!modal) return;
+            const isHidden = modal.classList.contains('hidden');
+            modal.classList.toggle('hidden', !isHidden);
+            modal.classList.toggle('flex', isHidden);
         }
 
-        const settingsModal = document.getElementById('settingsModal');
-        if (settingsModal) {
-            settingsModal.addEventListener('click', function(e) {
-                if (e.target === this) {
-                    toggleSettings();
-                }
-            });
-        }
-
-        const passwordChangeForm = document.getElementById('passwordChangeForm');
-        if (passwordChangeForm) {
-            passwordChangeForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                
-                const formData = new FormData(this);
-                const xhr = new XMLHttpRequest();
-                
-                xhr.open('POST', '/users/change-password/', true); // Pastikan URL ini benar
-                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-                
-                const csrfTokenElement = this.querySelector('[name=csrfmiddlewaretoken]') || document.querySelector('[name=csrfmiddlewaretoken]');
-                if (csrfTokenElement) {
-                    const csrftoken = csrfTokenElement.value;
-                    xhr.setRequestHeader('X-CSRFToken', csrftoken);
-                }
-
-                xhr.onload = function() {
-                    try {
-                        const response = JSON.parse(xhr.responseText);
-                        if (xhr.status === 200 && response.success) {
-                            alert(response.message || 'Password berhasil diubah!');
-                            passwordChangeForm.reset();
-                        } else {
-                            alert('Gagal mengubah password: ' + (response.message || response.error || 'Terjadi kesalahan.'));
-                        }
-                    } catch (e) {
-                        alert('Terjadi kesalahan saat memproses respons server.');
-                    }
-                };
-                
-                xhr.onerror = function() {
-                    alert('Koneksi gagal saat mengubah password.');
-                };
-
-                xhr.send(formData);
-            });
-        }
-    </script>
-
-    {% if user.is_authenticated %}
-    <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const feedbackTextarea = document.getElementById('id_feedback_text');
-            const ratingInputs = document.querySelectorAll('.star-rating input[name="rating"]');
-            const submitButton = document.getElementById('submitFeedbackBtn');
+            const openHistoryBtn = document.getElementById('openHistory');
+            const historyModal = document.getElementById('historyModal');
+            const settingsModal = document.getElementById('settingsModal');
+
+            if (openHistoryBtn) openHistoryBtn.addEventListener('click', toggleHistory);
+
+            if (historyModal) {
+                historyModal.addEventListener('click', function(e) {
+                    if (e.target === historyModal) toggleHistory();
+                });
+            }
+            if (settingsModal) {
+                settingsModal.addEventListener('click', function(e) {
+                    if (e.target === settingsModal) toggleSettings();
+                });
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    if (historyModal && !historyModal.classList.contains('hidden')) toggleHistory();
+                    if (settingsModal && !settingsModal.classList.contains('hidden')) toggleSettings();
+                }
+            });
+
+            // AJAX Password Change
+            const passwordChangeForm = document.getElementById('passwordChangeForm');
+            if (passwordChangeForm) {
+                passwordChangeForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const formData = new FormData(this);
+                    const csrfEl = this.querySelector('[name=csrfmiddlewaretoken]') || document.querySelector('[name=csrfmiddlewaretoken]');
+
+                    fetch('/users/change-password/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                            'X-CSRFToken': csrfEl ? csrfEl.value : ''
+                        }
+                    })
+                    .then(res => res.json().then(data => ({ ok: res.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (ok && data.success) {
+                            hvNotify('success', 'Berhasil', data.message || 'Password berhasil diubah!');
+                            passwordChangeForm.reset();
+                            toggleSettings();
+                        } else {
+                            hvNotify('error', 'Gagal Mengubah Password', data.message || data.error || 'Terjadi kesalahan.');
+                        }
+                    })
+                    .catch(() => hvNotify('error', 'Koneksi Gagal', 'Tidak dapat menghubungi server.'));
+                });
+            }
+
+            // AJAX Footer Feedback Form
             const feedbackForm = document.getElementById('feedbackForm');
-            const starLabels = document.querySelectorAll('.star-rating label');
+            const feedbackTextarea = document.getElementById('id_feedback_text');
+            const submitButton = document.getElementById('submitFeedbackBtn');
+            const ratingInputs = document.querySelectorAll('#feedbackForm .star-rating input[name="rating"]');
             let currentRating = 0;
 
-            if (!feedbackTextarea || !submitButton || !feedbackForm) {
-                console.warn('Required feedback form elements not found');
-                return;
-            }
-
-            function toggleSubmitButton() {
-                if (!feedbackTextarea || !submitButton) return;
-                
-                const isTextareaFilled = feedbackTextarea.value.trim().length > 0;
-                const isRatingSelected = currentRating > 0;
-                submitButton.disabled = !(isTextareaFilled && isRatingSelected);
-            }
-
-            function updateStarDisplay(selectedRating) {
-                starLabels.forEach(label => {
-                    const starValue = parseInt(label.getAttribute('for').replace('star', ''));
-                    const icon = label.querySelector('i');
-                    if (icon) {
-                        if (starValue <= selectedRating) {
-                            icon.classList.remove('text-gray-400');
-                            icon.classList.add('text-yellow-400');
-                        } else {
-                            icon.classList.remove('text-yellow-400');
-                            icon.classList.add('text-gray-400');
-                        }
-                    }
-                });
-            }
-
-            ratingInputs.forEach(input => {
-                input.addEventListener('change', function() {
-                    currentRating = parseInt(this.value);
-                    updateStarDisplay(currentRating);
-                    toggleSubmitButton();
-                });
-                if (input.checked) {
-                    currentRating = parseInt(input.value);
-                    updateStarDisplay(currentRating);
+            if (feedbackForm && feedbackTextarea && submitButton) {
+                function toggleSubmitButton() {
+                    submitButton.disabled = !(feedbackTextarea.value.trim().length > 0 && currentRating > 0);
                 }
-            });
 
-            feedbackTextarea.addEventListener('input', toggleSubmitButton);
-
-            toggleSubmitButton();
-
-            starLabels.forEach(label => {
-                const starValue = parseInt(label.getAttribute('for').replace('star', ''));
-                
-                label.addEventListener('mouseover', () => {
-                    starLabels.forEach(lbl => {
-                        const val = parseInt(lbl.getAttribute('for').replace('star', ''));
-                        const icon = lbl.querySelector('i');
-                        if (icon) {
-                            if (val <= starValue) {
-                                icon.classList.remove('text-gray-400');
-                                icon.classList.add('text-yellow-400');
-                            } else {
-                                icon.classList.remove('text-yellow-400');
-                                icon.classList.add('text-gray-400');
-                            }
-                        }
+                ratingInputs.forEach(input => {
+                    input.addEventListener('change', function() {
+                        currentRating = parseInt(this.value, 10) || 0;
+                        toggleSubmitButton();
                     });
+                    if (input.checked) currentRating = parseInt(input.value, 10) || 0;
                 });
-                
-                label.addEventListener('mouseout', () => {
-                    updateStarDisplay(currentRating);
-                });
-            });
-            
-            feedbackForm.addEventListener('submit', function(e) {
-                e.preventDefault();
-                const formData = new FormData(this);
-                const xhr = new XMLHttpRequest();
-                xhr.open('POST', this.action, true);
-                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-                
-                const csrfTokenElement = document.querySelector('[name=csrfmiddlewaretoken]');
-                if (csrfTokenElement) {
-                    const csrftoken = csrfTokenElement.value;
-                    xhr.setRequestHeader('X-CSRFToken', csrftoken);
-                }
 
-                xhr.onload = function() {
-                    if (xhr.status === 200) {
-                        try {
-                            const response = JSON.parse(xhr.responseText);
-                            if (response.success) {
-                                alert('Umpan balik berhasil dikirim!');
-                                feedbackForm.reset();
-                                currentRating = 0;
-                                updateStarDisplay(currentRating);
-                                toggleSubmitButton();
-                            } else {
-                                alert('Gagal mengirim umpan balik: ' + (response.error || 'Terjadi kesalahan.'));
-                            }
-                        } catch (e) {
-                            alert('Terjadi kesalahan saat memproses respons server.');
+                feedbackTextarea.addEventListener('input', toggleSubmitButton);
+                toggleSubmitButton();
+
+                feedbackForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const formData = new FormData(this);
+                    const csrfEl = this.querySelector('[name=csrfmiddlewaretoken]') || document.querySelector('[name=csrfmiddlewaretoken]');
+
+                    fetch(this.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRFToken': csrfEl ? csrfEl.value : ''
                         }
-                    } else {
-                        alert('Terjadi kesalahan server saat mengirim umpan balik.');
-                    }
-                };
-                
-                xhr.onerror = function() {
-                    alert('Koneksi gagal saat mengirim umpan balik.');
-                };
-                
-                xhr.send(formData);
-            });
+                    })
+                    .then(res => res.json())
+                    .then(response => {
+                        if (response.success) {
+                            hvNotify('success', 'Terima Kasih!', 'Masukan Anda berhasil dikirim.');
+                            feedbackForm.reset();
+                            currentRating = 0;
+                            toggleSubmitButton();
+                        } else {
+                            hvNotify('error', 'Gagal', response.error || 'Terjadi kesalahan saat mengirim masukan.');
+                        }
+                    })
+                    .catch(() => hvNotify('error', 'Koneksi Gagal', 'Gagal menghubungi server saat mengirim masukan.'));
+                });
+            }
         });
     </script>
-    {% endif %}
+
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

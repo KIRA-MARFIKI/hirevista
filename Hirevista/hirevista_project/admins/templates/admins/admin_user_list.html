@@ -1,52 +1,53 @@
 <!-- admins/templates/admins/admin_user_list.html -->
 {% extends 'base_admins.html' %}
-{% block title %}{{ title|default:"Daftar Pengguna" }} – Hi!reVista{% endblock %}
+
+{% block title %}{{ title|default:"Daftar Pengguna" }} | HireVista{% endblock %}
+{% block header_title %}Daftar Pengguna{% endblock %}
 
 {% block content %}
-<div class="container mx-auto px-4 py-6">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <div>
-            <h1 class="text-2xl font-bold text-gray-800">{{ title|default:"Daftar Pengguna" }}</h1>
-            <p class="text-sm text-gray-500">Pengguna yang terhubung dengan perusahaan Anda.</p>
-        </div>
-        <a href="{% url 'admins:dashboard' %}" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors">
-            <i class='bx bx-arrow-back mr-2'></i> Kembali ke Dashboard
+<div class="max-w-7xl mx-auto space-y-6">
+    <div class="flex justify-end" data-gsap="hero">
+        <a data-gsap-item href="{% url 'admins:dashboard' %}"
+           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition-colors">
+            <i class="bx bx-arrow-back text-base"></i> Kembali ke Dashboard
         </a>
     </div>
 
-    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div data-gsap="fade-up" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
         {% if users %}
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
+            <table class="min-w-full divide-y divide-slate-200">
+                <thead class="bg-slate-50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Peran</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Perusahaan</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Nama</th>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Email</th>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Peran</th>
+                        <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Perusahaan</th>
+                        <th class="px-6 py-3.5 text-right text-xs font-bold text-slate-500 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-100">
+                <tbody class="bg-white divide-y divide-slate-100">
                     {% for u in users %}
-                    <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                            {{ u.full_name|default:"-" }}
+                    <tr class="hover:bg-slate-50/70 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                    {{ u.full_name|default:u.email|slice:":1"|upper }}
+                                </span>
+                                <span class="text-sm font-semibold text-slate-900">{{ u.full_name|default:"-" }}</span>
+                            </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {{ u.email }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                            <span class="px-2.5 py-1 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{{ u.email }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/15">
                                 {{ u.get_role_display }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                            {{ u.company.company_name|default:"-" }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                            <a href="{% url 'admins:admin_user_detail' u.id %}" class="inline-flex items-center text-indigo-600 hover:text-indigo-800">
-                                <i class='bx bx-show mr-1'></i> Detail
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">{{ u.company.company_name|default:"-" }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-semibold">
+                            <a href="{% url 'admins:admin_user_detail' u.id %}"
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors">
+                                <i class="bx bx-show text-base"></i> Detail
                             </a>
                         </td>
                     </tr>
@@ -55,9 +56,12 @@
             </table>
         </div>
         {% else %}
-        <div class="px-6 py-12 text-center text-gray-500">
-            <i class='bx bx-user text-4xl text-gray-300 mb-2'></i>
-            <p>Belum ada pengguna yang terdaftar untuk perusahaan ini.</p>
+        <div class="px-6 py-14 text-center">
+            <span class="inline-flex w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 items-center justify-center mb-3">
+                <i class="bx bx-user text-3xl"></i>
+            </span>
+            <p class="text-base font-display font-bold text-slate-800">Belum ada pengguna terdaftar</p>
+            <p class="text-sm text-slate-500 mt-1">Pengguna dan kandidat yang melamar akan muncul di sini.</p>
         </div>
         {% endif %}
     </div>

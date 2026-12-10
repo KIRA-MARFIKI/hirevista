@@ -1,54 +1,61 @@
 <!-- hirevista_project/accounts/templates/base_accounts.html -->
-<!DOCTYPE html>
 {% load i18n static %}
-<html lang="id">
+<!DOCTYPE html>
+<html lang="id" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Hire Vista{% endblock %}</title>
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    
+    <title>{% block title %}HireVista{% endblock %}</title>
+
+    <link rel="icon" type="image/webp" href="{% static 'img/icon_hirevista.webp' %}?v=20261210c">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/dist/styles.css' %}?v=20261210c">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <script src="{% static 'js/dist/app.js' %}?v=20261210c" defer></script>
+
+    {% block extra_css %}{% endblock %}
 </head>
-<body class="bg-black font-sans leading-normal tracking-normal min-h-screen flex items-center justify-center">
-    
-    <div class="fixed top-4 right-4 z-50 w-80 space-y-2">
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500/30 selection:text-white">
+
+    <!-- Flash Toast Notifications -->
+    <div class="flash-message-container" aria-live="polite">
         {% if messages %}
             {% for message in messages %}
-            <div class="relative p-4 rounded-lg shadow-lg text-white
-                {% if message.tags == 'success' %}bg-green-600
-                {% elif message.tags == 'error' %}bg-red-600
-                {% elif message.tags == 'warning' %}bg-yellow-600
-                {% else %}bg-blue-600{% endif %}"
-                x-data="{ show: true }" 
-                x-show="show"
-                x-init="setTimeout(() => show = false, 5000)"
-                x-transition:enter="transition ease-out duration-300"
-                x-transition:enter-start="opacity-0 transform translate-x-full"
-                x-transition:enter-end="opacity-100 transform translate-x-0"
-                x-transition:leave="transition ease-in duration-200"
-                x-transition:leave-start="opacity-100 transform translate-x-0"
-                x-transition:leave-end="opacity-0 transform translate-x-full">
-                <div class="flex items-start">
-                    <div class="flex-1">
-                        <p class="font-medium">{{ message }}</p>
-                    </div>
-                    <button @click="show = false" class="ml-4 text-white hover:text-gray-200">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
+            <div role="alert"
+                 x-data="{ show: true }"
+                 x-show="show"
+                 x-cloak
+                 x-init="setTimeout(() => show = false, 5500)"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-x-6"
+                 x-transition:enter-end="opacity-100 translate-x-0"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-x-0"
+                 x-transition:leave-end="opacity-0 translate-x-6"
+                 class="flex items-start gap-3 p-4 rounded-xl shadow-lg border text-sm font-medium
+                 {% if 'error' in message.tags %}bg-rose-950 border-rose-700 text-rose-100
+                 {% elif 'success' in message.tags %}bg-emerald-950 border-emerald-700 text-emerald-100
+                 {% elif 'warning' in message.tags %}bg-amber-950 border-amber-700 text-amber-100
+                 {% else %}bg-slate-900 border-indigo-700 text-indigo-100{% endif %}">
+                <i class="bx {% if 'error' in message.tags %}bx-error-circle text-rose-400{% elif 'success' in message.tags %}bx-check-circle text-emerald-400{% elif 'warning' in message.tags %}bx-error text-amber-400{% else %}bx-info-circle text-indigo-400{% endif %} text-xl shrink-0 mt-0.5" aria-hidden="true"></i>
+                <p class="flex-1 leading-relaxed">{{ message }}</p>
+                <button type="button" @click="show = false" aria-label="Tutup pesan" class="text-slate-400 hover:text-white transition-colors">
+                    <i class="bx bx-x text-xl" aria-hidden="true"></i>
+                </button>
             </div>
             {% endfor %}
         {% endif %}
     </div>
 
-    <div class="w-full">
-        {% block content %}
-        {% endblock %}
-    </div>
-    
+    <main class="w-full min-h-screen">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

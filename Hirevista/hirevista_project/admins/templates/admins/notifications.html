@@ -1,74 +1,83 @@
-<!--admins/templates/admins/notifications.html-->
+<!-- admins/templates/admins/notifications.html -->
 {% extends 'base_admins.html' %}
-{% block title %}Notifikasi - Hire Vista{% endblock %}
-{% block content %}
-<div class="container mx-auto py-8 px-4">
-    <div class="flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold">Notifikasi</h2>
-        <div class="flex space-x-2">
-            <button onclick="markAllRead()" class="px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 rounded-md">
-                Tandai Semua Sudah Dibaca
-            </button>
-        </div>
-    </div>
 
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+{% block title %}Notifikasi | HireVista{% endblock %}
+{% block header_title %}Notifikasi{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+    {% if notifications %}
+    <div class="flex justify-end" data-gsap="hero">
+        <button data-gsap-item type="button" onclick="markAllRead()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-semibold transition-colors cursor-pointer">
+            <i class="bx bx-check-double text-lg"></i> Tandai Semua Dibaca
+        </button>
+    </div>
+    {% endif %}
+
+    <div data-gsap="fade-up" class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
         {% if notifications %}
-            <ul class="divide-y divide-gray-200">
-                {% for notification in notifications %}
-                <li class="{% if not notification.is_read %}bg-blue-50{% endif %} hover:bg-gray-50">
-                    <a href="#" class="block px-6 py-4" onclick="event.preventDefault(); markAsRead('{{ notification.id }}')">
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 mt-1">
-                                {% if notification.notification_type == 'cv_uploaded' %}
-                                <i class='bx bx-upload text-blue-500 text-xl'></i>
-                                {% elif notification.notification_type == 'cv_processed' %}
-                                <i class='bx bx-check-circle text-green-500 text-xl'></i>
-                                {% else %}
-                                <i class='bx bx-bell text-gray-500 text-xl'></i>
-                                {% endif %}
-                            </div>
-                            <div class="ml-4 flex-1">
-                                <div class="flex items-center justify-between">
-                                    <p class="text-sm font-medium text-gray-900">
-                                        {{ notification.title }}
-                                    </p>
-                                    <p class="text-xs text-gray-500">
-                                        {{ notification.created_at|timesince }} yang lalu
-                                    </p>
-                                </div>
-                                <p class="text-sm text-gray-600 mt-1">
-                                    {{ notification.message }}
+        <ul class="divide-y divide-slate-100" data-gsap="stagger">
+            {% for notification in notifications %}
+            <li data-gsap-item class="{% if not notification.is_read %}bg-indigo-50/40{% endif %} hover:bg-slate-50 transition-colors">
+                <a href="#" class="block px-6 py-4" onclick="event.preventDefault(); markAsRead('{{ notification.id }}')">
+                    <div class="flex items-start gap-4">
+                        <span class="shrink-0 w-10 h-10 rounded-xl flex items-center justify-center
+                            {% if notification.notification_type == 'cv_uploaded' %}bg-sky-50 text-sky-600
+                            {% elif notification.notification_type == 'cv_processed' %}bg-emerald-50 text-emerald-600
+                            {% else %}bg-slate-100 text-slate-500{% endif %}">
+                            {% if notification.notification_type == 'cv_uploaded' %}
+                                <i class="bx bx-upload text-xl"></i>
+                            {% elif notification.notification_type == 'cv_processed' %}
+                                <i class="bx bx-check-circle text-xl"></i>
+                            {% else %}
+                                <i class="bx bx-bell text-xl"></i>
+                            {% endif %}
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-3">
+                                <p class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                                    {{ notification.title }}
+                                    {% if not notification.is_read %}
+                                    <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>
+                                    {% endif %}
                                 </p>
+                                <p class="text-xs text-slate-500 shrink-0">{{ notification.created_at|timesince }} yang lalu</p>
                             </div>
+                            <p class="text-sm text-slate-600 mt-1 leading-relaxed">{{ notification.message }}</p>
                         </div>
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
+                    </div>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
         {% else %}
-            <div class="px-6 py-12 text-center">
-                <i class='bx bx-bell-off text-4xl text-gray-400 mb-2'></i>
-                <p class="text-gray-500">Tidak ada notifikasi</p>
-            </div>
+        <div class="px-6 py-14 text-center">
+            <span class="inline-flex w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 items-center justify-center mb-3">
+                <i class="bx bx-bell-off text-3xl"></i>
+            </span>
+            <p class="text-base font-display font-bold text-slate-800">Tidak ada notifikasi</p>
+            <p class="text-sm text-slate-500 mt-1">Semua pembaruan terbaru akan muncul di sini.</p>
+        </div>
         {% endif %}
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
 function markAsRead(notificationId) {
     fetch(`/admin-panel/notifications/mark-read/${notificationId}/`, {
         method: 'POST',
         headers: {
             'X-CSRFToken': '{{ csrf_token }}',
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/json'
         },
         body: JSON.stringify({})
-    }).then(response => response.json())
+    })
+    .then(res => res.json())
     .then(data => {
-        if (data.status === 'success') {
-            window.location.reload();
-        }
+        if (data.status === 'success') window.location.reload();
     });
 }
 
@@ -77,14 +86,13 @@ function markAllRead() {
         method: 'POST',
         headers: {
             'X-CSRFToken': '{{ csrf_token }}',
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/json'
         },
         body: JSON.stringify({})
-    }).then(response => response.json())
+    })
+    .then(res => res.json())
     .then(data => {
-        if (data.status === 'success') {
-            window.location.reload();
-        }
+        if (data.status === 'success') window.location.reload();
     });
 }
 </script>

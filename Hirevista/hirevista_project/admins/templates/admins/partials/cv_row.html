@@ -1,63 +1,78 @@
-<!--admins/templates/admins/partials/cv_row.html-->
+<!-- admins/templates/admins/partials/cv_row.html -->
 {% load custom_filters %}
 {% with item_is_resume=item|class_name_equals:"ParsedResume" %}
     {% with upload_obj=item.upload|default:item %}
-        <tr class="hover:bg-gray-50 transition-colors duration-200">
-            <td class="px-6 py-4 whitespace-nowrap">
-                <div class="flex items-center">
-                    {% with ext=upload_obj.file.name|slice:"-4:"|lower %}
-                        {% if ext == '.pdf' %}
-                            <i class='bx bxs-file-pdf text-red-500 text-3xl mr-4'></i>
-                        {% elif ext == '.doc' or ext == 'docx' %}
-                            <i class='bx bxs-file-doc text-blue-500 text-3xl mr-4'></i>
-                        {% else %}
-                            <i class='bx bxs-file-image text-gray-400 text-3xl mr-4'></i>
-                        {% endif %}
-                    {% endwith %}
-                    <div>
-                        <div class="text-sm font-semibold text-gray-900">
-                            {% if item_is_resume %}{{ item.full_name|default:"-" }}{% else %}{{ upload_obj.file.name|slice:"9:"|truncatechars:35 }}{% endif %}
-                        </div>
-                        <div class="text-xs text-gray-500">
-                            {% if not item_is_resume %}{{ upload_obj.file.size|filesizeformat }}{% endif %}
-                        </div>
+    <tr class="hover:bg-slate-50/70 transition-colors">
+        <td class="px-6 py-4 whitespace-nowrap">
+            <div class="flex items-center gap-3.5">
+                {% with ext=upload_obj.file.name|slice:"-4:"|lower %}
+                    {% if ext == '.pdf' %}
+                    <span class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                        <i class="bx bxs-file-pdf text-2xl"></i>
+                    </span>
+                    {% elif ext == '.doc' or ext == 'docx' %}
+                    <span class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <i class="bx bxs-file-doc text-2xl"></i>
+                    </span>
+                    {% else %}
+                    <span class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center shrink-0">
+                        <i class="bx bxs-file text-2xl"></i>
+                    </span>
+                    {% endif %}
+                {% endwith %}
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-900 truncate">
+                        {% if item_is_resume %}{{ item.full_name|default:"-" }}{% else %}{{ upload_obj.file.name|slice:"9:"|truncatechars:38 }}{% endif %}
                     </div>
+                    {% if not item_is_resume %}
+                    <div class="text-xs text-slate-500">{{ upload_obj.file.size|filesizeformat }}</div>
+                    {% endif %}
                 </div>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {{ upload_obj.uploaded_at|date:"d M Y, H:i" }}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-                {% if upload_obj.status == 'completed' %}
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                        <i class='bx bx-check-circle mr-1'></i> Selesai
-                    </span>
-                {% elif upload_obj.status == 'failed' %}
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
-                       <i class='bx bx-x-circle mr-1'></i> Gagal
-                    </span>
-                {% else %}
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                        <i class='bx bx-loader-alt animate-spin mr-1'></i> Memproses
-                    </span>
-                {% endif %}
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                <button type="button" class="preview-btn text-indigo-600 hover:text-indigo-900 mr-4" title="Pratinjau"
+            </div>
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-xs text-slate-600">
+            {{ upload_obj.uploaded_at|date:"d M Y, H:i" }}
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap">
+            {% if upload_obj.status == 'completed' %}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20">
+                <i class="bx bx-check-circle"></i> Selesai
+            </span>
+            {% elif upload_obj.status == 'failed' %}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-600/20">
+                <i class="bx bx-x-circle"></i> Gagal
+            </span>
+            {% else %}
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-600/20">
+                <i class="bx bx-loader-alt animate-spin"></i> Memproses
+            </span>
+            {% endif %}
+        </td>
+        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+            <div class="inline-flex items-center gap-1.5">
+                <button type="button"
+                        class="preview-btn p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                        title="Pratinjau" aria-label="Pratinjau CV"
                         data-url="{{ upload_obj.file.url }}"
-                        data-filename="{{ upload_obj.file.name|slice:"9:" }}">
-                    <i class='bx bx-show text-xl'></i>
+                        data-filename="{{ upload_obj.file.name|slice:'9:' }}">
+                    <i class="bx bx-show text-xl"></i>
                 </button>
-                <a href="{{ upload_obj.file.url }}" download class="text-green-600 hover:text-green-900 mr-4" title="Unduh">
-                    <i class='bx bx-download text-xl'></i>
+                <a href="{{ upload_obj.file.url }}" download
+                   class="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                   title="Unduh" aria-label="Unduh CV">
+                    <i class="bx bx-download text-xl"></i>
                 </a>
-                <form action="{% url 'admins:cv_delete' upload_obj.id %}" method="post" class="inline" onsubmit="return confirm('Anda yakin ingin menghapus contoh CV ini?');">
+                <form action="{% url 'admins:cv_delete' upload_obj.id %}" method="post" class="inline"
+                      onsubmit="return confirm('Anda yakin ingin menghapus contoh CV ini?');">
                     {% csrf_token %}
-                    <button type="submit" class="text-red-600 hover:text-red-900" title="Hapus">
-                        <i class='bx bx-trash text-xl'></i>
+                    <button type="submit"
+                            class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            title="Hapus" aria-label="Hapus CV">
+                        <i class="bx bx-trash text-xl"></i>
                     </button>
                 </form>
-            </td>
-        </tr>
+            </div>
+        </td>
+    </tr>
     {% endwith %}
 {% endwith %}

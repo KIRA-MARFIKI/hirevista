@@ -1,110 +1,190 @@
-<!--hirevista_project/accounts/templates/accounts/login.html-->
+<!-- hirevista_project/accounts/templates/accounts/login.html -->
 {% extends 'base_accounts.html' %}
-{% load i18n widget_tweaks %}
+{% load i18n static widget_tweaks %}
+
+{% block title %}Masuk | HireVista{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-transparent flex items-center justify-center py-12 px-4 gap-12">
-    <div class="hidden md:flex md:w-1/2 bg-cover bg-center relative" style="background-image: url('/static/img/bg1.jpg');">
-        <div class="absolute inset-0 bg-black opacity-60"></div>
-        <div class="relative z-10 flex flex-col items-start justify-center px-12 h-full text-white">
-            <h2 class="text-4xl font-bold mb-4">Welcome Back Hi!re Vista</h2>
-            <p class="text-lg mb-6">Sign in to continue your academic journey.</p>
-            <div class="flex gap-4 text-xl items-center">
-                <a href="#" class="hover:text-gray-400"><i class="fab fa-twitter"></i></a>
-                <a href="#" class="hover:text-gray-400"><i class="fab fa-facebook"></i></a>
-                <a href="#" class="hover:text-gray-400"><i class="fab fa-instagram"></i></a>
-                
-                <a href="#" id="show-admin-popup-btn" class="hover:text-indigo-400 text-gray-400" title="Informasi Pendaftaran Admin">
-                    <i class="fas fa-user-shield"></i>
-                </a>
+<div class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-slate-950">
+    <!-- Left Editorial Showcase Panel -->
+    <div class="hidden lg:flex relative flex-col justify-between p-12 bg-slate-900 overflow-hidden border-r border-slate-800">
+        <img src="{% static 'img/bg1.jpg' %}"
+             width="1768"
+             height="3142"
+             fetchpriority="high"
+             alt=""
+             aria-hidden="true"
+             data-gsap="hero-media"
+             class="absolute inset-0 w-full h-full object-cover object-center">
+        <div class="absolute inset-0 bg-slate-950/82"></div>
+
+        <!-- Brand Wordmark -->
+        <div class="relative z-10 flex items-center justify-between" data-gsap="editorial" data-gsap-immediate="true">
+            <a href="{% url 'root-dashboard' %}" data-gsap-item class="inline-flex items-center gap-3">
+                <img src="{% static 'img/icon_hirevista.webp' %}" width="32" height="32" alt="HireVista" class="w-8 h-8 rounded-lg object-contain">
+                <span class="text-xl font-display font-extrabold tracking-tight text-white">HireVista</span>
+            </a>
+        </div>
+
+        <!-- Editorial Statement -->
+        <div class="relative z-10 max-w-lg my-auto">
+            <div data-gsap="reveal-mask" data-gsap-immediate="true">
+                <h1 class="text-4xl xl:text-5xl font-display font-extrabold text-white leading-[1.1] tracking-tight">
+                    <span class="hv-mask-line"><span data-gsap-mask-line class="block">Evaluasi CV dan</span></span>
+                    <span class="hv-mask-line"><span data-gsap-mask-line class="block">kecocokan lowongan</span></span>
+                    <span class="hv-mask-line"><span data-gsap-mask-line class="block text-indigo-400">secara terukur.</span></span>
+                </h1>
             </div>
+        </div>
+
+        <!-- Footer / Company Registration Entry -->
+        <div class="relative z-10 flex items-center justify-between text-sm text-slate-400">
+            <span>&copy; {% now "Y" %} HireVista. All rights reserved.</span>
+            <button type="button" id="show-admin-popup-btn" data-gsap-btn="tactile"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-indigo-300 hover:text-white text-xs font-semibold border border-slate-700 transition-colors">
+                <i class="bx bx-buildings text-base" aria-hidden="true"></i>
+                Daftar Admin Perusahaan
+            </button>
         </div>
     </div>
 
-    <div class="w-full md:max-w-xl p-8 space-y-8 bg-gray-900 rounded-xl text-white">
-        <div class="text-center">
-            <h2 class="text-3xl font-extrabold">{% trans "Masuk ke Akun Anda" %}</h2>
-            <p class="mt-3 text-sm text-gray-400">
-                {% trans "Belum punya akun?" %}
-                <a href="{% url 'accounts:signup' %}" class="text-indigo-400 font-medium hover:text-indigo-300">
-                    {% trans "Daftar disini" %}
+    <!-- Right Auth Form Column -->
+    <div class="flex flex-col justify-center items-center px-6 py-12 sm:px-10 bg-slate-950">
+        <div class="w-full max-w-md space-y-6" data-gsap="stagger-fast" data-gsap-immediate="true">
+            <!-- Mobile Brand Header -->
+            <div data-gsap-item class="flex items-center justify-between lg:hidden">
+                <a href="{% url 'root-dashboard' %}" class="inline-flex items-center gap-2.5">
+                    <img src="{% static 'img/icon_hirevista.webp' %}" width="32" height="32" alt="HireVista" class="w-8 h-8 rounded-lg object-contain">
+                    <span class="text-xl font-display font-extrabold tracking-tight text-white">HireVista</span>
                 </a>
-            </p>
-        </div>
+                <a href="{% url 'root-dashboard' %}" class="text-xs font-medium text-slate-300 hover:text-indigo-300 transition-colors">
+                    Beranda
+                </a>
+            </div>
 
-        <form class="space-y-6" method="post" novalidate>
-            {% csrf_token %}
-            <div>
-                <label for="id_username" class="block text-sm font-medium text-gray-300 mb-1">{% trans "Email" %}</label>
-                <input type="email" name="username" id="id_username" 
-                       class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                       placeholder="{% trans 'Alamat Email' %}" required>
-            </div>
-            <div>
-                <div class="flex justify-between items-center mb-1">
-                    <label for="id_password" class="block text-sm font-medium text-gray-300">{% trans "Password" %}</label>
+            <!-- Form Card -->
+            <div data-gsap-item class="hv-card-dark p-8">
+                <div class="mb-7" data-gsap="reveal-mask" data-gsap-immediate="true">
+                    <h2 class="text-2xl font-display font-bold text-white tracking-tight">
+                        <span class="hv-mask-line"><span data-gsap-mask-line class="block">{% trans "Masuk ke Akun Anda" %}</span></span>
+                    </h2>
                 </div>
-                <input type="password" name="password" id="id_password" 
-                       class="w-full px-4 py-3 bg-gray-800 border border-gray-600 rounded text-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                       placeholder="{% trans 'Password' %}" required>
+
+                {% if form.errors %}
+                <div role="alert" data-gsap="shake-error" class="mb-6 p-4 rounded-xl bg-rose-950 border border-rose-700 text-rose-100 text-sm">
+                    <div class="flex items-center gap-2 font-semibold mb-1">
+                        <i class="bx bx-error-circle text-lg text-rose-400" aria-hidden="true"></i>
+                        <span>{% trans "Gagal masuk:" %}</span>
+                    </div>
+                    <ul class="list-disc list-inside space-y-0.5 text-xs text-rose-200">
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <form class="space-y-5" method="post" novalidate x-data="{ showPwd: false }">
+                    {% csrf_token %}
+                    <div>
+                        <label for="id_username" class="block text-sm font-medium text-slate-200 mb-1.5">{% trans "Email" %}</label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                <i class="bx bx-envelope text-lg" aria-hidden="true"></i>
+                            </span>
+                            <input type="email" name="username" id="id_username"
+                                   value="{{ form.username.value|default:'' }}"
+                                   autocomplete="email"
+                                   class="hv-field-dark pl-10"
+                                   placeholder="{% trans 'nama@email.com' %}" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="id_password" class="block text-sm font-medium text-slate-200 mb-1.5">{% trans "Password" %}</label>
+                        <div class="relative">
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                                <i class="bx bx-lock-alt text-lg" aria-hidden="true"></i>
+                            </span>
+                            <input :type="showPwd ? 'text' : 'password'" name="password" id="id_password"
+                                   autocomplete="current-password"
+                                   class="hv-field-dark pl-10 pr-11"
+                                   placeholder="{% trans 'Masukkan password' %}" required>
+                            <button type="button" @click="showPwd = !showPwd"
+                                    :aria-label="showPwd ? 'Sembunyikan password' : 'Tampilkan password'"
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-200 transition-colors">
+                                <i class="bx text-lg" :class="showPwd ? 'bx-hide' : 'bx-show'" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" data-gsap-btn="tactile" class="hv-btn-primary w-full py-3">
+                        {% trans "Masuk" %}
+                    </button>
+                </form>
+
+                <!-- Candidate Registration Link -->
+                <div class="mt-6 pt-6 border-t border-slate-800 text-center text-sm text-slate-400">
+                    {% trans "Belum punya akun?" %}
+                    <a href="{% url 'accounts:signup' %}"
+                       class="text-indigo-400 hover:text-indigo-300 font-semibold ml-1 transition-colors">
+                        {% trans "Daftar sebagai Kandidat" %}
+                    </a>
+                </div>
             </div>
-            <div class="flex items-center justify-between">
-                <a href="#" class="text-sm text-indigo-400 hover:text-indigo-300">{% trans "Lupa password?" %}</a>
+
+            <div data-gsap-item class="text-center">
+                <a href="{% url 'root-dashboard' %}" class="text-xs font-medium text-slate-400 hover:text-white transition-colors">
+                    Kembali ke Beranda HireVista
+                </a>
             </div>
-            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded-md flex items-center justify-center transition duration-300">
-                <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l2.293 2.293a1 1 0 001.414-1.414L11.414 10l2.293-2.293a1 1 0 00-1.414-1.414z" clip-rule="evenodd"/>
-                </svg>
-                {% trans "Masuk" %}
-            </button>
-        </form>
+        </div>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // 1. Cari tombol info admin berdasarkan ID
-        const adminPopupButton = document.getElementById('show-admin-popup-btn');
-
-        // 2. Tambahkan event listener 'click' pada tombol tersebut
-        if (adminPopupButton) {
-            adminPopupButton.addEventListener('click', function(event) {
-                // Mencegah link default (href="#") berjalan
-                event.preventDefault();
-
-                // 3. Tampilkan popup SweetAlert saat tombol diklik
-                Swal.fire({
-                    title: '<span class="text-white text-3xl font-bold">Informasi Pendaftaran Admin</span>',
-                    html: `
-                        <div class="text-gray-300 text-base text-left space-y-4 leading-relaxed">
-                            <p>
-                                Ini adalah platform <strong>H!re Vista BETA</strong>, sebuah platform analisis CV dan lowongan kerja yang didukung oleh teknologi Generatif AI.
-                            </p>
-                            <p>
-                                Jika Anda adalah perwakilan perusahaan dan ingin mendaftar sebagai <strong>Admin</strong>, silakan klik tombol di bawah untuk melanjutkan ke formulir pendaftaran khusus.
-                            </p>
-                        </div>
-                    `,
-                    icon: 'info',
-                    iconColor: '#818cf8',
-                    confirmButtonText: 'Lanjutkan ke Form Admin', // Teks tombol diubah
-                    confirmButtonColor: '#4f46e5',
-                    background: '#111827',
-                    showCancelButton: true, // Tambahkan tombol batal
-                    cancelButtonText: 'Batal',
-                    customClass: {
-                        popup: 'border-2 border-gray-700 rounded-xl shadow-lg',
-                        title: 'mb-4',
-                        htmlContainer: 'text-left'
-                    }
-                }).then((result) => {
-                    // 4. Jika tombol "Lanjutkan" diklik, arahkan ke halaman form admin
-                    if (result.isConfirmed) {
-                        window.location.href = "{% url 'accounts:admins_form' %}";
-                    }
-                });
+document.addEventListener('DOMContentLoaded', function() {
+    const adminPopupButton = document.getElementById('show-admin-popup-btn');
+    if (adminPopupButton) {
+        adminPopupButton.addEventListener('click', function(event) {
+            event.preventDefault();
+            if (typeof Swal === 'undefined') {
+                window.location.href = "{% url 'accounts:admins_form' %}";
+                return;
+            }
+            Swal.fire({
+                title: '<span class="text-white text-xl font-bold">Pendaftaran Admin Perusahaan</span>',
+                html: `
+                    <div class="text-slate-300 text-sm text-left space-y-3 leading-relaxed">
+                        <p><strong>HireVista</strong> membantu tim HR menyaring dan mencocokkan CV kandidat berdasarkan kriteria lowongan yang Anda tentukan.</p>
+                        <p>Jika Anda perwakilan perusahaan dan ingin mendaftar sebagai <strong>Company Admin</strong>, lanjutkan ke formulir pendaftaran berikut.</p>
+                    </div>
+                `,
+                icon: 'info',
+                iconColor: '#818cf8',
+                confirmButtonText: 'Lanjutkan ke Form Admin',
+                confirmButtonColor: '#4f46e5',
+                background: '#0f172a',
+                showCancelButton: true,
+                cancelButtonText: 'Batal',
+                cancelButtonColor: '#334155',
+                customClass: {
+                    popup: 'border border-slate-700 rounded-2xl shadow-2xl'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = "{% url 'accounts:admins_form' %}";
+                }
             });
-        }
-    });
+        });
+    }
+});
 </script>
 {% endblock %}

@@ -1,395 +1,436 @@
+<!-- users/templates/users/hasil_analisis_users.html -->
 {% extends 'base_users.html' %}
 {% load static %}
-{% block title %}Hasil Analisis CV – Hi!reVista{% endblock %}
+
+{% block title %}Hasil Analisis CV | HireVista{% endblock %}
+
 {% block content %}
-{% if messages %}
-<div id="popup-alert" class="fixed top-5 right-5 z-50 animate-fade-in-down">
-    {% for message in messages %}
-    <div class="bg-green-500 text-white px-6 py-3 mb-2 rounded-lg shadow-2xl flex items-center">
-        <i class="fas fa-check-circle mr-3"></i>
-        <span>{{ message }}</span>
-    </div>
-    {% endfor %}
-</div>
-<script>
-    setTimeout(() => {
-        const alertBox = document.getElementById("popup-alert");
-        if (alertBox) {
-            alertBox.classList.add('animate-fade-out-up');
-            setTimeout(() => alertBox.remove(), 500);
-        }
-    }, 5000);
-</script>
-{% endif %}
-
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
-
-<div class="min-h-screen mx-auto px-4 py-8 max-w-7xl" x-data="{ showCVModal: false }">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-        <div class="lg:col-span-2 bg-white rounded-2xl shadow-lg p-6">
-            <div class="mb-4">
-                <h2 class="text-xl font-semibold text-indigo-900">{{ user.full_name|default:"user" }}</h2>
-                <p class="text-sm text-gray-500 mt-1">Kecocokan Posisi Teratas dalam bentuk persentase kecocokan CV Anda dengan 5 posisi teratas.</p>
+<div class="min-h-[calc(100vh-4rem)] bg-slate-50 py-8 sm:py-10 px-4 sm:px-6 lg:px-8" x-data="{ showCVModal: false }">
+    <div class="max-w-7xl mx-auto space-y-6">
+        <!-- Page Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div data-gsap="reveal-mask" data-gsap-immediate="true">
+                <p class="text-xs font-bold text-indigo-600 uppercase tracking-wider">
+                    Laporan Analisis CV
+                </p>
+                <h1 class="mt-1 text-2xl sm:text-3xl font-display font-extrabold text-slate-900 tracking-tight">
+                    <span class="hv-mask-line"><span data-gsap-mask-line class="block">{{ user.full_name|default:user.email }}</span></span>
+                </h1>
+                {% if cv_upload.job_requirement %}
+                <p class="text-sm text-slate-600 mt-0.5">
+                    Lamaran: <span class="font-semibold text-slate-900">{{ cv_upload.job_requirement.title }}</span>
+                    &middot; {{ cv_upload.job_requirement.company.company_name }}
+                </p>
+                {% endif %}
             </div>
-            <div id="analysis-chart" class="w-full h-96"></div>
+
+            <div class="flex flex-wrap items-center gap-2.5" data-gsap="editorial" data-gsap-immediate="true">
+                <button type="button" data-gsap-btn="tactile" @click="showCVModal = true" class="hv-btn-secondary">
+                    <i class="bx bx-show text-lg" aria-hidden="true"></i> Lihat CV
+                </button>
+                <a href="{% url 'users:uploadcv' %}" data-gsap-btn="tactile" class="hv-btn-primary">
+                    <i class="bx bx-cloud-upload text-lg" aria-hidden="true"></i> Unggah CV Baru
+                </a>
+            </div>
         </div>
-        <div class="bg-white rounded-2xl shadow-lg p-6">
-            <div class="space-y-4">
+
+        <!-- Top Grid: Chart + Interactive Top-5 Breakdown Summary -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Chart Card (strictly zero GSAP scale/transform on Plotly container) -->
+            <div class="lg:col-span-2 hv-card p-6">
                 <div class="mb-4">
-                    <h2 class="text-xl font-semibold text-gray-800">Ringkasan Analisis</h2>
-                    <p class="text-sm text-gray-500 mt-1">Ikhtisar hasil analisis AI.</p>
+                    <h2 class="text-lg font-display font-bold text-slate-900">Kecocokan 5 Posisi Teratas</h2>
+                    <p class="text-xs text-slate-600 mt-0.5">Persentase kesesuaian profil CV Anda terhadap lowongan aktif perusahaan.</p>
                 </div>
-                <div class="space-y-4 flex-grow">
-                    <div class="p-4 bg-indigo-50 rounded-lg">
-                        <h3 class="font-semibold text-indigo-800 mb-2">Posisi Paling Cocok</h3>
-                        {% if best_position %}
-                        <div class="flex justify-between items-center">
-                            <span class="text-gray-800 font-bold">{{ best_position.posisi }}</span>
-                            <span class="px-2 py-1 bg-indigo-200 text-indigo-800 rounded-full text-sm font-semibold">{{ best_position.percentage }}%</span>
+                <div id="analysis-chart" class="w-full h-96"></div>
+            </div>
+
+            <!-- Interactive Top-5 Summary Breakdown -->
+            <div class="hv-card p-6 flex flex-col justify-between gap-5" data-gsap="editorial" data-gsap-immediate="true">
+                <div class="space-y-4">
+                    <div>
+                        <h2 class="text-lg font-display font-bold text-slate-900">Ringkasan Top-5 Posisi</h2>
+                        <p class="text-xs text-slate-600 mt-0.5">Rincian persentase kecocokan per posisi.</p>
+                    </div>
+
+                    {% if best_position %}
+                    <div data-gsap-card="interactive" class="hv-card-spotlight p-4 bg-indigo-50 border border-indigo-200/80 rounded-xl">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Posisi Paling Cocok</span>
+                            <span class="px-2.5 py-0.5 bg-indigo-600 text-white rounded-md text-xs font-mono font-semibold">
+                                {{ best_position.percentage }}%
+                            </span>
                         </div>
-                        {% else %}
-                        <p class="text-gray-500 text-sm">Tidak ada data.</p>
-                        {% endif %}
+                        <p class="text-sm font-display font-bold text-slate-900 mb-2.5">{{ best_position.posisi }}</p>
+                        <div class="w-full bg-indigo-200/70 rounded-full h-2 overflow-hidden">
+                            <div data-gsap="progress" data-progress-width="{{ best_position.percentage|default:0 }}%"
+                                 class="bg-indigo-600 h-2 rounded-full" style="width: {{ best_position.percentage|default:0 }}%"></div>
+                        </div>
                     </div>
-                    <div class="p-4 bg-gray-50 rounded-lg">
-                        <h3 class="font-semibold text-gray-800 mb-2">Kemungkinan Cocok Lainnya</h3>
-                        <ul class="space-y-2 text-sm">
-                            {% for alt in alternative_positions %}
-                            <li class="flex justify-between items-center">
-                                <span class="text-gray-700">{{ alt.posisi }}</span>
-                                <span class="font-medium text-gray-600">{{ alt.percentage }}%</span>
-                            </li>
-                            {% empty %}
-                            <li class="text-gray-500">Tidak ada posisi alternatif.</li>
-                            {% endfor %}
-                        </ul>
+                    {% else %}
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                        <p class="text-sm text-slate-600">Data posisi terbaik tidak tersedia.</p>
                     </div>
-                    {% if analysis.top_kemungkinan_position and 'digital' in analysis.top_kemungkinan_position|lower and 'market' in analysis.top_kemungkinan_position|lower %}
-                    <div class="mt-4 p-4 bg-indigo-50 rounded-lg">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0 h-12 w-12 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-bar-chart-alt-2 text-indigo-600 text-xl'></i>
+                    {% endif %}
+
+                    <div class="space-y-2.5">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Alternatif Posisi Lainnya</p>
+                        {% for alt in alternative_positions %}
+                        <div data-gsap-card="interactive" class="hv-card-spotlight p-3 bg-slate-50 border border-slate-200 rounded-xl hover:border-indigo-300">
+                            <div class="flex items-center justify-between gap-2 mb-1.5 text-xs">
+                                <span class="font-semibold text-slate-800 truncate">{{ alt.posisi }}</span>
+                                <span class="font-mono font-bold text-slate-700 shrink-0">{{ alt.percentage }}%</span>
                             </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-indigo-800">Kecocokan dengan Digital Marketing</h3>
-                                <div class="mt-1">
-                                    <div class="w-full bg-gray-200 rounded-full h-2.5">
-                                        <div class="bg-indigo-600 h-2.5 rounded-full" style="width: {{ analysis.top_kemungkinan_percentage|default:0 }}%"></div>
-                                    </div>
-                                    <p class="mt-1 text-sm text-gray-600">
-                                        <span class="font-medium text-indigo-700">{{ analysis.top_kemungkinan_percentage|floatformat:0 }}%</span> Kecocokan
-                                    </p>
+                            <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                <div data-gsap="progress" data-progress-width="{{ alt.percentage|default:0 }}%"
+                                     class="bg-indigo-500 h-1.5 rounded-full" style="width: {{ alt.percentage|default:0 }}%"></div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-xs text-slate-600">Tidak ada posisi alternatif.</p>
+                        {% endfor %}
+                    </div>
+
+                    {% if analysis.top_kemungkinan_position and 'digital' in analysis.top_kemungkinan_position|lower and 'market' in analysis.top_kemungkinan_position|lower %}
+                    <div class="p-4 bg-indigo-50/70 border border-indigo-200/70 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-600">
+                                <i class="bx bx-bar-chart-alt-2 text-xl" aria-hidden="true"></i>
+                            </span>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="text-xs font-bold text-indigo-900">Kecocokan Digital Marketing</h3>
+                                <div class="mt-1.5 w-full bg-indigo-200/70 rounded-full h-2 overflow-hidden">
+                                    <div data-gsap="progress" data-progress-width="{{ analysis.top_kemungkinan_percentage|default:0 }}%"
+                                         class="bg-indigo-600 h-2 rounded-full" style="width: {{ analysis.top_kemungkinan_percentage|default:0 }}%"></div>
                                 </div>
+                                <p class="mt-1 text-xs text-indigo-700 font-semibold">{{ analysis.top_kemungkinan_percentage|floatformat:0 }}% Kecocokan</p>
                             </div>
                         </div>
                     </div>
                     {% endif %}
                 </div>
-                <div class="pt-4">
-                    <a href="{% url 'users:uploadcv' %}" class="w-full text-center px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center justify-center font-semibold">
-                        <i class="fas fa-cloud-upload-alt mr-2"></i> Unggah CV Baru
+
+                <div class="pt-3 border-t border-slate-200">
+                    <a href="{% url 'users:dashboard' %}" data-gsap-btn="tactile" class="hv-btn-secondary w-full">
+                        Kembali ke Dashboard
                     </a>
                 </div>
-                <div class="pt-1">
-                    <a href="#" @click.prevent="showCVModal = true" class="w-full text-center px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center font-semibold">
-                        <i class="fas fa-eye mr-2"></i> View CV
-                    </a>
+            </div>
+        </div>
+
+        <!-- Tabs Card: Strengths / Suggestions / Company Info -->
+        <div data-gsap="editorial" class="hv-card p-6" x-data="{ activeTab: 'komentar' }">
+            <div class="border-b border-slate-200 overflow-x-auto">
+                <nav class="flex gap-6 -mb-px" role="tablist" aria-label="Tab hasil analisis">
+                    <button type="button" role="tab" :aria-selected="(activeTab === 'komentar').toString()"
+                            @click="activeTab = 'komentar'; $nextTick(() => window.dispatchEvent(new CustomEvent('hirevista:layout-changed')))"
+                            :class="activeTab === 'komentar' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-600 hover:text-slate-900'"
+                            class="py-3 px-1 border-b-2 font-semibold text-sm whitespace-nowrap transition-colors">
+                        <i class="bx bx-check-shield align-middle mr-1 text-base" aria-hidden="true"></i> Kekuatan Utama
+                    </button>
+                    <button type="button" role="tab" :aria-selected="(activeTab === 'saran').toString()"
+                            @click="activeTab = 'saran'; $nextTick(() => window.dispatchEvent(new CustomEvent('hirevista:layout-changed')))"
+                            :class="activeTab === 'saran' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-600 hover:text-slate-900'"
+                            class="py-3 px-1 border-b-2 font-semibold text-sm whitespace-nowrap transition-colors">
+                        <i class="bx bx-bulb align-middle mr-1 text-base" aria-hidden="true"></i> Saran Perbaikan
+                    </button>
+                    <button type="button" role="tab" :aria-selected="(activeTab === 'information').toString()"
+                            @click="activeTab = 'information'; $nextTick(() => window.dispatchEvent(new CustomEvent('hirevista:layout-changed')))"
+                            :class="activeTab === 'information' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-600 hover:text-slate-900'"
+                            class="py-3 px-1 border-b-2 font-semibold text-sm whitespace-nowrap transition-colors">
+                        <i class="bx bx-buildings align-middle mr-1 text-base" aria-hidden="true"></i> Informasi Perusahaan
+                    </button>
+                </nav>
+            </div>
+
+            <div class="pt-6">
+                <div x-show="activeTab === 'komentar'" x-cloak role="tabpanel">
+                    <ul class="space-y-3">
+                        {% for comment in comments %}
+                        <li class="flex items-start gap-3 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+                            <i class="bx bx-check-circle text-emerald-600 text-xl mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <p class="text-sm text-slate-800 leading-relaxed">{{ comment }}</p>
+                        </li>
+                        {% empty %}
+                        <li class="text-sm text-slate-600">Belum ada catatan kekuatan yang tersedia untuk analisis ini.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div x-show="activeTab === 'saran'" x-cloak role="tabpanel">
+                    <ul class="space-y-3">
+                        {% for suggestion in suggestions %}
+                        <li class="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/70">
+                            <i class="bx bx-bulb text-amber-600 text-xl mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <p class="text-sm text-slate-800 leading-relaxed">{{ suggestion }}</p>
+                        </li>
+                        {% empty %}
+                        <li class="text-sm text-slate-600">Belum ada saran perbaikan yang tersedia untuk analisis ini.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div x-show="activeTab === 'information'" x-cloak role="tabpanel">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-4">
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i class="bx bx-buildings text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Nama Perusahaan</h3>
+                                    <p class="text-sm font-semibold text-slate-900 mt-0.5">
+                                        {{ cv_upload.job_requirement.company.company_name|default:"Tidak tersedia" }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i class="bx bx-info-circle text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Deskripsi Perusahaan</h3>
+                                    <p class="text-sm text-slate-700 mt-0.5 leading-relaxed">
+                                        {{ cv_upload.job_requirement.company.description|default:"Tidak tersedia"|truncatechars:220 }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i class="bx bx-map text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Alamat</h3>
+                                    <p class="text-sm text-slate-700 mt-0.5">
+                                        {{ cv_upload.job_requirement.company.address|default:"Tidak tersedia" }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="space-y-4">
+                            {% if company_email %}
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i class="bx bx-envelope text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Email</h3>
+                                    <p class="text-sm mt-0.5">
+                                        <a href="mailto:{{ company_email }}" class="text-indigo-600 hover:text-indigo-800 font-medium">{{ company_email }}</a>
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if company_contact.contact_phone %}
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i class="bx bx-phone text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Telepon</h3>
+                                    <p class="text-sm mt-0.5">
+                                        <a href="tel:{{ company_contact.contact_phone|cut:' ' }}" class="text-indigo-600 hover:text-indigo-800 font-medium">{{ company_contact.contact_phone }}</a>
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if company_contact.whatsapp_number %}
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i class="bx bxl-whatsapp text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">WhatsApp</h3>
+                                    <p class="text-sm mt-0.5">
+                                        <a href="https://wa.me/{{ company_contact.whatsapp_number|cut:' '|cut:'+' }}" target="_blank" rel="noopener noreferrer"
+                                           class="text-emerald-700 hover:text-emerald-900 font-medium inline-flex items-center gap-1">
+                                            {{ company_contact.whatsapp_number }}
+                                            <i class="bx bx-link-external text-xs" aria-hidden="true"></i>
+                                        </a>
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if company_contact.website_url %}
+                            <div class="flex items-start gap-3.5">
+                                <span class="shrink-0 h-10 w-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                    <i class="bx bx-globe text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Website</h3>
+                                    <p class="text-sm mt-0.5">
+                                        <a href="{{ company_contact.website_url }}" target="_blank" rel="noopener noreferrer"
+                                           class="text-indigo-600 hover:text-indigo-800 font-medium break-all inline-flex items-center gap-1">
+                                            {{ company_contact.website_url|truncatechars:40 }}
+                                            <i class="bx bx-link-external text-xs" aria-hidden="true"></i>
+                                        </a>
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if cv_upload.job_match_analysis %}
+                            <div class="flex items-start gap-3.5 pt-2 border-t border-slate-200">
+                                <span class="shrink-0 h-10 w-10 rounded-lg flex items-center justify-center {% if cv_upload.job_match_analysis.meets_requirements %}bg-emerald-50 text-emerald-600{% else %}bg-rose-50 text-rose-600{% endif %}">
+                                    <i class="bx {% if cv_upload.job_match_analysis.meets_requirements %}bx-check-circle{% else %}bx-x-circle{% endif %} text-xl" aria-hidden="true"></i>
+                                </span>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider {% if cv_upload.job_match_analysis.meets_requirements %}text-emerald-700{% else %}text-rose-700{% endif %}">
+                                        {% if cv_upload.job_match_analysis.meets_requirements %}Memenuhi Persyaratan{% else %}Belum Memenuhi Persyaratan{% endif %}
+                                    </h3>
+                                    <p class="text-sm text-slate-600 mt-0.5">
+                                        Skor Kecocokan: <span class="font-mono font-bold text-slate-900">{{ cv_upload.job_match_analysis.match_score }}%</span>
+                                    </p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-lg p-6 mb-8" x-data="{ activeTab: 'komentar' }">
-        <div class="border-b border-gray-200">
-            <nav class="flex gap-4 -mb-px" aria-label="Tabs">
-                <button @click="activeTab = 'komentar'" :class="activeTab === 'komentar' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'" class="py-3 px-1 border-b-2 font-medium text-md transition-colors">Kekuatan Utama</button>
-                <button @click="activeTab = 'saran'" :class="activeTab === 'saran' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'" class="py-3 px-1 border-b-2 font-medium text-md transition-colors">Saran Perbaikan</button>
-                <button @click="activeTab = 'information'" :class="activeTab === 'information' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700'" class="py-3 px-1 border-b-2 font-medium text-md transition-colors">Information company</button>
-            </nav>
-        </div>
-        <div class="pt-6">
-            <div x-show="activeTab === 'komentar'" x-cloak>
-                <ul class="space-y-3">
-                    {% for comment in comments %}
-                    <li class="flex items-start">
-                        <i class="fas fa-check-circle text-green-500 mt-1 mr-3 flex-shrink-0"></i>
-                        <p class="text-gray-700">{{ comment }}</p>
-                    </li>
-                    {% empty %}
-                    <li class="text-gray-500">Tidak ada komentar dari AI.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-            <div x-show="activeTab === 'saran'" x-cloak>
-                <ul class="space-y-3">
-                    {% for suggestion in suggestions %}
-                    <li class="flex items-start">
-                        <i class="fas fa-lightbulb text-yellow-500 mt-1 mr-3 flex-shrink-0"></i>
-                        <p class="text-gray-700">{{ suggestion }}</p>
-                    </li>
-                    {% empty %}
-                    <li class="text-gray-500">Tidak ada saran dari AI.</li>
-                    {% endfor %}
-                </ul>
-            </div>
-            <div x-show="activeTab === 'information'" x-cloak>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Informasi Dasar Perusahaan -->
-                    <div class="space-y-4">
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-buildings text-indigo-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">Nama Perusahaan</h3>
-                                <p class="text-sm text-gray-600">
-                                    {{ cv_upload.job_requirement.company.company_name|default:"Tidak tersedia" }}
-                                </p>
-                            </div>
-                        </div>
-        
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-info-circle text-indigo-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">Deskripsi Perusahaan</h3>
-                                <p class="text-sm text-gray-600">
-                                    {{ cv_upload.job_requirement.company.description|default:"Tidak tersedia"|truncatechars:150 }}
-                                </p>
-                            </div>
-                        </div>
-        
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-map text-indigo-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">Alamat</h3>
-                                <p class="text-sm text-gray-600">
-                                    {{ cv_upload.job_requirement.company.address|default:"Tidak tersedia" }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-        
-                    <!-- Kontak Perusahaan -->
-                    <div class="space-y-4">
-                        {% if company_email %}
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-envelope text-indigo-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">Email</h3>
-                                <p class="text-sm text-indigo-600 hover:text-indigo-800">
-                                    <a href="mailto:{{ company_email }}">{{ company_email }}</a>
-                                </p>
-                            </div>
-                        </div>
-                        {% endif %}
-        
-                        {% if company_contact.contact_phone %}
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-phone text-indigo-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">Telepon</h3>
-                                <p class="text-sm text-indigo-600 hover:text-indigo-800">
-                                    <a href="tel:{{ company_contact.contact_phone|cut:' ' }}">{{ company_contact.contact_phone }}</a>
-                                </p>
-                            </div>
-                        </div>
-                        {% endif %}
-        
-                        {% if company_contact.whatsapp_number %}
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bxl-whatsapp text-green-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">WhatsApp</h3>
-                                <p class="text-sm text-green-600 hover:text-green-800">
-                                    <a href="https://wa.me/{{ company_contact.whatsapp_number|cut:' ' }}" target="_blank">
-                                        {{ company_contact.whatsapp_number }} <i class='bx bx-link-external text-xs align-middle'></i>
-                                    </a>
-                                </p>
-                            </div>
-                        </div>
-                        {% endif %}
-        
-                        {% if company_contact.website_url %}
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                                <i class='bx bx-globe text-indigo-600 text-xl'></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">Website</h3>
-                                <p class="text-sm">
-                                    <a href="{{ company_contact.website_url|default:'#' }}" 
-                                       target="_blank" 
-                                       class="text-indigo-600 hover:text-indigo-800 break-all">
-                                        {{ company_contact.website_url|truncatechars:30 }}
-                                        <i class='bx bx-link-external text-xs align-middle'></i>
-                                    </a>
-                                </p>
-                            </div>
-                        </div>
-                        {% endif %}
-
-                        <!-- Job Match Analysis Section -->
-                        {% if cv_upload.job_match_analysis %}
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center {% if cv_upload.job_match_analysis.meets_requirements %}bg-green-100{% else %}bg-red-100{% endif %}">
-                                {% if cv_upload.job_match_analysis.meets_requirements %}
-                                <i class='bx bx-check-circle text-green-600 text-xl'></i>
-                                {% else %}
-                                <i class='bx bx-x-circle text-red-600 text-xl'></i>
-                                {% endif %}
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-sm font-medium text-gray-900">
-                                    {% if cv_upload.job_match_analysis.meets_requirements %}
-                                    <span class="text-green-600 font-bold">MEMENUHI PERSYARATAN</span>
-                                    {% else %}
-                                    <span class="text-red-600 font-bold">TIDAK MEMENUHI PERSYARATAN</span>
-                                    {% endif %}
-                                </h3>
-                                <p class="text-sm text-gray-600">
-                                    Skor Kecocokan: <span class="font-bold">{{ cv_upload.job_match_analysis.match_score }}%</span>
-                                </p>
-                            </div>
-                        </div>
-                        {% endif %}
-                    </div>
+    <!-- CV Preview Modal (outside all data-gsap wrappers) -->
+    <div x-show="showCVModal" x-cloak role="dialog" aria-modal="true"
+         @keydown.escape.window="showCVModal = false"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60">
+        <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden" @click.outside="showCVModal = false">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 shrink-0">
+                <h3 class="text-base font-display font-bold text-slate-900 truncate pr-4">
+                    Pratinjau CV - {{ cv_upload.cv_file.name|cut:"cvs/"|cut:"cv/" }}
+                </h3>
+                <div class="flex items-center gap-2">
+                    {% if cv_upload.cv_file.url %}
+                    <a href="{{ cv_upload.cv_file.url }}" target="_blank" rel="noopener noreferrer"
+                       class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold transition-colors">
+                        <i class="bx bx-download align-middle mr-1" aria-hidden="true"></i> Unduh
+                    </a>
+                    {% endif %}
+                    <button type="button" @click="showCVModal = false" aria-label="Tutup pratinjau CV"
+                            class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors">
+                        <i class="bx bx-x text-2xl" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <div x-show="showCVModal" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-75" x-cloak>
-        <div class="relative bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col" @click.outside="showCVModal = false">
-            <div class="flex justify-between items-center p-4 border-b">
-                <h3 class="text-lg font-semibold text-gray-800">Tampilan CV - {{ cv_upload.cv_file.name|cut:"cv/" }}</h3>
-                <button @click="showCVModal = false" class="text-gray-400 hover:text-gray-600">
-                    <i class="fas fa-times fa-lg"></i>
-                </button>
-            </div>
-            <div class="flex-grow p-1 md:p-4">
+            <div class="flex-1 p-3 bg-slate-50 overflow-hidden">
                 {% if cv_upload.cv_file.url %}
-                <object data="{{ cv_upload.cv_file.url }}" type="application/pdf" class="w-full h-full rounded-b-lg">
-                    <div class="flex items-center justify-center h-full">
-                        <p class="text-gray-600">Browser tidak mendukung pratinjau PDF. Anda bisa <a href="{{ cv_upload.cv_file.url }}" target="_blank" class="text-indigo-600 hover:underline">mengunduhnya di sini</a>.</p>
+                    {% if '.pdf' in cv_upload.cv_file.name|lower %}
+                    <object data="{{ cv_upload.cv_file.url }}" type="application/pdf" class="w-full h-full rounded-xl bg-white border border-slate-200">
+                        <div class="flex flex-col items-center justify-center h-full text-center p-6">
+                            <p class="text-sm text-slate-600">Browser tidak mendukung pratinjau PDF.</p>
+                            <a href="{{ cv_upload.cv_file.url }}" target="_blank" class="mt-3 text-sm font-semibold text-indigo-600 hover:underline">Unduh file di sini</a>
+                        </div>
+                    </object>
+                    {% else %}
+                    <div class="flex flex-col items-center justify-center h-full text-center p-8 bg-white rounded-xl border border-slate-200">
+                        <span class="w-14 h-14 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                            <i class="bx bxs-file-doc text-3xl" aria-hidden="true"></i>
+                        </span>
+                        <p class="text-base font-display font-bold text-slate-900">Pratinjau langsung hanya tersedia untuk PDF</p>
+                        <p class="text-sm text-slate-600 mt-1 mb-5">Anda dapat mengunduh dokumen DOCX yang telah diunggah melalui tombol di bawah.</p>
+                        <a href="{{ cv_upload.cv_file.url }}" download data-gsap-btn="tactile" class="hv-btn-primary">
+                            <i class="bx bx-download text-lg" aria-hidden="true"></i> Unduh Dokumen CV
+                        </a>
                     </div>
-                </object>
+                    {% endif %}
                 {% else %}
                 <div class="flex items-center justify-center h-full">
-                    <p class="text-red-500">Gagal memuat file CV.</p>
+                    <p class="text-sm text-rose-600">Gagal memuat file CV.</p>
                 </div>
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script src="https://cdn.plot.ly/plotly-2.33.0.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const positions = [];
-    const percentages = [];
-
-    // Ensure we have at least 5 positions (best + 4 alternatives)
-    const allPositions = [];
-    const allPercentages = [];
     const positionMap = new Map();
-
-    // Add best position if exists
     {% if best_position %}
     positionMap.set("{{ best_position.posisi|escapejs }}", {{ best_position.percentage|default:0 }});
     {% endif %}
-
-    // Add alternative positions
     {% for alt in alternative_positions %}
     positionMap.set("{{ alt.posisi|escapejs }}", {{ alt.percentage|default:0 }});
     {% endfor %}
 
-    // Convert map to arrays
+    const allPositions = [];
+    const allPercentages = [];
     positionMap.forEach((pct, pos) => {
         allPositions.push(pos);
         allPercentages.push(pct);
     });
 
-    // Fill with empty positions if less than 5
     while (allPositions.length < 5) {
         allPositions.push(`Posisi ${allPositions.length + 1}`);
         allPercentages.push(0);
     }
 
-    if (allPositions.length === 0) {
-        document.getElementById('analysis-chart').innerHTML = '<div class="flex items-center justify-center h-full text-gray-500"><p>Tidak ada data untuk ditampilkan pada chart.</p></div>';
-        return;
-    }
+    const chartEl = document.getElementById('analysis-chart');
+    if (!chartEl) return;
 
-    // Sort positions by percentage (highest first)
-    const data = allPositions.map((pos, index) => ({ pos, pct: allPercentages[index] }));
-    data.sort((a, b) => b.pct - a.pct);
+    const data = allPositions.map((pos, idx) => ({ pos, pct: allPercentages[idx] }))
+        .sort((a, b) => b.pct - a.pct)
+        .slice(0, 5);
 
-    // Get top 5 positions
-    const top5 = data.slice(0, 5);
-    const sortedPositions = top5.map(item => item.pos);
-    const sortedPercentages = top5.map(item => item.pct);
+    const sortedPositions = data.map(item => item.pos);
+    const sortedPercentages = data.map(item => item.pct);
+    const textAnnotations = sortedPercentages.map(pct => pct > 0 ? `${pct}%` : '0%');
+    const palette = ['#4f46e5', '#6366f1', '#0ea5e9', '#10b981', '#8b5cf6'];
 
-    // Format text annotations (show % only if > 0)
-    const textAnnotations = sortedPercentages.map(pct => pct > 0 ? `${pct}%` : '');
-
-    // Generate colors for all positions
-    const contrastColors = ['#FF0000', '#0066FF', '#8A2BE2', '#FFD700', '#00CC00'].slice(0, 5);
-
-    // Konfigurasi data bar
     const barData = [{
         type: 'bar',
         x: sortedPercentages,
         y: sortedPositions,
         orientation: 'h',
-        marker: { color: contrastColors },
+        marker: { color: palette, line: { width: 0 } },
         text: textAnnotations,
         textposition: 'outside',
-        textfont: { size: 14, color: '#333333', family: 'Arial, sans-serif' },
-        hoverinfo: 'y+text',
+        textfont: { size: 12, color: '#0f172a', family: 'Inter, sans-serif' },
         hovertemplate: '<b>%{y}</b><br>Kecocokan: %{x}%<extra></extra>'
     }];
 
-    // Konfigurasi layout
+    const maxPct = Math.max(...sortedPercentages, 0);
     const layout = {
         showlegend: false,
         xaxis: {
-            title: { text: 'Tingkat Kecocokan (%)', font: { size: 14, color: '#333333' } },
+            title: { text: 'Tingkat Kecocokan (%)', font: { size: 12, color: '#475569' } },
             showgrid: true,
-            gridcolor: '#E5E7EB',
+            gridcolor: '#e2e8f0',
             zeroline: true,
-            range: [0, Math.max(...sortedPercentages) + 15], // Menambahkan padding untuk nilai maksimum
-            tickfont: { size: 12, color: '#666666' }
+            zerolinecolor: '#cbd5e1',
+            range: [0, Math.min(115, Math.max(100, maxPct + 15))],
+            tickfont: { size: 11, color: '#64748b' }
         },
         yaxis: {
             automargin: true,
             autorange: 'reversed',
-            tickfont: { size: 12, color: '#333333' },
-            categoryarray: sortedPositions, // Mengatur urutan kategori
-            categoryorder: 'array'          // Menggunakan urutan yang ditentukan
+            tickfont: { size: 12, color: '#0f172a' },
+            categoryarray: sortedPositions,
+            categoryorder: 'array'
         },
-        margin: { t: 30, b: 50, l: 150, r: 60 },
+        margin: { t: 16, b: 48, l: 16, r: 48 },
         paper_bgcolor: 'rgba(0,0,0,0)',
         plot_bgcolor: 'rgba(0,0,0,0)',
-        height: 400,
-        font: { family: 'Arial, sans-serif' }
+        font: { family: 'Inter, sans-serif' }
     };
 
-    // Konfigurasi tambahan
-    const config = { responsive: true, displayModeBar: false };
-
-    // Membuat grafik
-    Plotly.newPlot('analysis-chart', barData, layout, config);
+    Plotly.newPlot(chartEl, barData, layout, { responsive: true, displayModeBar: false });
 });
 </script>
 {% endblock %}
